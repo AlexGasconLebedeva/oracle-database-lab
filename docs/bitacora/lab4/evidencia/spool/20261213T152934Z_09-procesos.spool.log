@@ -1,0 +1,51 @@
+
+== 1. Cuántos procesos tiene la instancia y de qué tipo ==
+
+TIPO        PROCESOS_ORACLE PROCESOS_LINUX
+----------- --------------- --------------
+background               87             54
+servidor                  6              6
+(si procesos_oracle > procesos_linux: algunos procesos Oracle son HILOS dentro de un mismo proceso Linux, p. ej. SCMN)
+
+== 2. Los procesos obligatorios y los que verás en el examen (v$bgprocess + v$process) ==
+
+PNAME  SPID     DESCRIPTION                                     
+------ -------- ------------------------------------------------
+PMON   1436     process cleanup                                 
+LREG   1494     Listener Registration                           
+SMON   1487     System Monitor Process                          
+DBW0   1479     db writer process 0                             
+LGWR   1481     Redo etc.                                       
+CKPT   1485     checkpoint                                      
+MMON   1504     Manageability Monitor Process                   
+MMNL   1506     Manageability Monitor Process 2                 
+RECO   1492     distributed recovery                            
+ARC0   1572     Archival Process 0                              
+CJQ0   1774     Job Queue Coordinator                           
+CLMN   1443     process cleanup                                 
+DIA0   1477     diagnosibility process 0                        
+DIAG   1463     diagnosibility process                          
+MMAN   1456     Memory Manager                                  
+PMAN   1475     process manager                                 
+PSP0   1446     process spawner 0                               
+VKTM   1449     Virtual Keeper of TiMe process                  
+
+== 3. ¿Hay archivador (ARCn)? En NOARCHIVELOG no debería aparecer ==
+
+PROCESOS_ARCN
+-------------
+            4
+
+== 4. Mi sesión y el proceso servidor que la atiende (arquitectura de servidor dedicado) ==
+
+       SID    SERIAL# USERNAME     MACHINE        PROGRAM                            SPID    
+---------- ---------- ------------ -------------- ---------------------------------- --------
+       226      32957 C##OPS_RO    Misha          SQLcl                              2270    
+
+== 5. Todas las sesiones de usuario ahora mismo ==
+
+       SID USERNAME     STATUS   MACHINE        PROGRAM                            SPID    
+---------- ------------ -------- -------------- ---------------------------------- --------
+        58              ACTIVE   8347a91ae54c   oracle@8347a91ae54c (J000)         2025    
+       226 C##OPS_RO    ACTIVE   Misha          SQLcl                              2270    
+       228              ACTIVE   8347a91ae54c   oracle@8347a91ae54c (J001)         2027    

@@ -7,7 +7,7 @@ source scripts/deployment/env/00-config.sh
 SQL_FILE="${1:?Uso: sysdba.sh <archivo.sql> [evidencia.log]}"
 [ -f "$SQL_FILE" ] || { echo "No existe $SQL_FILE" >&2; exit 2; }
 if [ -n "${2:-}" ]; then
-  docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba < "$SQL_FILE" | tee "$2"
+  docker exec -i -e NLS_LANG=.AL32UTF8 "$CONT_NAME" sqlplus -s -L / as sysdba < "$SQL_FILE" | tee "$2"
 else
-  docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba < "$SQL_FILE"
+  docker exec -i -e NLS_LANG=.AL32UTF8 "$CONT_NAME" sqlplus -s -L / as sysdba < "$SQL_FILE"
 fi

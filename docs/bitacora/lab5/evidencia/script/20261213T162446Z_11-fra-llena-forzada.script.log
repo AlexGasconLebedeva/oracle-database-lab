@@ -1,0 +1,39 @@
+===== 1. FRA al 1 MB (solo memoria): ya está por encima del límite =====
+
+NAME				LIMITE_MB   USADO_MB
+------------------------------ ---------- ----------
+/opt/oracle/oradata/fra 		1	 1.8
+===== 2. Generar redo y pedir que se archive =====
+ALTER SYSTEM ARCHIVE LOG CURRENT
+*
+ERROR at line 1:
+ORA-16038: log 1 sequence# 19 cannot be archived
+ORA-19809: limit exceeded for recovery files
+ORA-00312: online log 1 thread 1: '/opt/oracle/oradata/FREE/redo01.log'
+ORA-00312: online log 1 thread 1: '/opt/oracle/oradata/FREE/redo01b.log'
+Help: https://docs.oracle.com/error-help/db/ora-16038/
+
+
+===== 3. Lo que ve el DBA de guardia =====
+
+    GROUP#  SEQUENCE# ARC STATUS
+---------- ---------- --- ----------------
+	 1	   19 NO  ACTIVE
+	 2	   20 NO  CURRENT
+	 3	   18 YES ACTIVE
+
+HORA	 MESSAGE_TEXT
+-------- ----------------------------------------------------------------------------------------------------
+16:24:47 ORA-19815: WARNING: db_recovery_file_dest_size of 1048576 bytes is 100.00% used, and has 0 remaining
+16:24:47 ORA-19809: limit exceeded for recovery files
+===== 4. Solución inmediata: devolver espacio a la FRA. ARCn reintenta solo =====
+
+    GROUP#  SEQUENCE# ARC STATUS
+---------- ---------- --- ----------------
+	 1	   19 YES ACTIVE
+	 2	   20 YES ACTIVE
+	 3	   21 NO  CURRENT
+
+NAME				LIMITE_MB   USADO_MB
+------------------------------ ---------- ----------
+/opt/oracle/oradata/fra 	     4096	 8.9

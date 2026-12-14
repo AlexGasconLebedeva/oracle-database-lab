@@ -1,0 +1,89 @@
+== EVIDENCIA alumno=E006 hora=2026-12-14T10:22:31Z origen=07-adr-trazas
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-14T10:10:22 scn=3320984
+== 1. Dónde está el ADR (V$DIAG_INFO) ==
+
+NAME		       VALUE
+---------------------- ----------------------------------------------------------------------
+ADR Base	       /opt/oracle
+ADR Home	       /opt/oracle/diag/rdbms/free/FREE
+Active Incident Count  26
+Active Problem Count   1
+Attention Log	       /opt/oracle/diag/rdbms/free/FREE/trace/attention_FREE.log
+Default Trace File     /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_3234.trc
+Diag Alert	       /opt/oracle/diag/rdbms/free/FREE/alert
+Diag Cdump	       /opt/oracle/diag/rdbms/free/FREE/cdump
+Diag Enabled	       TRUE
+Diag Incident	       /opt/oracle/diag/rdbms/free/FREE/incident
+Diag Trace	       /opt/oracle/diag/rdbms/free/FREE/trace
+Health Monitor	       /opt/oracle/diag/rdbms/free/FREE/hm
+ORACLE_HOME	       /opt/oracle/product/26ai/dbhomeFree
+== 2. El alert log existe dos veces: en texto (trace/) y en XML (alert/), que es el que lee V$DIAG_ALERT_EXT ==
+-rw-r----- 1 oracle oinstall 1189708 Dec 14 10:22 alert/log.xml
+-rw-r----- 1 oracle oinstall  179705 Dec 14 10:22 trace/alert_FREE.log
+Trazas en trace/: 435
+== 3. Problemas e incidentes (un problema agrupa los incidentes del mismo error crítico) ==
+
+PROBLEM_ID PROBLEM_KEY			  PRIMERO	   ULTIMO
+---------- ------------------------------ ---------------- ----------------
+	 1 ORA 800			  2026-12-13 15:15 2026-12-14 10:10
+
+PROBLEM_ID INCIDENTES ERROR_NUMBER ERROR_ARG1
+---------- ---------- ------------ ------------------------
+	 1	   26	       800 Set Priority Failed
+== 4. ADRCI, si tu imagen lo incluye (la oficial de Oracle lo trae; algunas imágenes de la comunidad, no) ==
+ADR Homes: 
+diag/tnslsnr/8347a91ae54c/listener
+diag/rdbms/free/FREE
+ADR Home = /opt/oracle/diag/rdbms/free/FREE:
+*************************************************************************
+PROBLEM_ID           PROBLEM_KEY                                                 LAST_INCIDENT        LASTINC_TIME                             
+-------------------- ----------------------------------------------------------- -------------------- ---------------------------------------- 
+1                    ORA 800                                                     19385                2026-12-14 10:10:23.327000 +00:00       
+1 row fetched
+ADR Home = /opt/oracle/diag/rdbms/free/FREE:
+*************************************************************************
+ADRID                SHORTP_POLICY        LONGP_POLICY         LAST_MOD_TIME                            LAST_AUTOPRG_TIME                        LAST_MANUPRG_TIME                        ADRDIR_VERSION       ADRSCHM_VERSION      ADRSCHMV_SUMMARY     ADRALERT_VERSION     CREATE_TIME                              SIZEP_POLICY         PURGE_PERIOD         FLAGS                PURGE_THRESHOLD      
+-------------------- -------------------- -------------------- ---------------------------------------- ---------------------------------------- ---------------------------------------- -------------------- -------------------- -------------------- -------------------- ---------------------------------------- -------------------- -------------------- -------------------- -------------------- 
+3311357041           504                  504                  2026-12-13 15:15:41.637873 +00:00                                                                                          1                    2                    116                  1                    2026-12-13 15:15:41.637873 +00:00        18446744073709551615 0                    0                    95                  
+1 row fetched
+== 5. Trazar la sesión de OTRO usuario sin pedirle nada ni reiniciar (DBMS_MONITOR) ==
+  Sesión 215,59839 · su traza irá a /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_3271_lab6_app.trc
+
+PL/SQL procedure successfully completed.
+
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+
+   ACTIVOS
+----------
+     17600
+
+
+PL/SQL procedure successfully completed.
+
+-- Extracto de la traza en bruto (una línea de cada tipo) --
+PARSING IN CURSOR #130244046553240 len=34 dep=0 uid=150 oct=47 lid=150 tim=2629676299 hv=971730551 ad='203c63838' sqlid='0s203pnwyqvmr'
+EXEC #130244046553240:c=7215,e=7997004,p=0,cr=208,cu=0,mis=1,r=1,dep=0,og=1,plh=0,tim=2629676273
+FETCH #130244046553240:c=2930,e=1996,p=0,cr=247,cu=0,mis=0,r=1,dep=0,og=1,plh=3163684005,tim=2629773506
+WAIT #130244046553240: nam='PL/SQL lock timer' ela=7992877 duration=0 p2=0 p3=0 obj#=4294967295 tim=2629675141
+-- tkprof la convierte en un informe legible (solo la consulta de la aplicación) --
+SELECT COUNT(*) AS activos 
+FROM
+ admin_academia.aca_estudiantes WHERE estado = 'ACTIVO'
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.01       0.01          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        2      0.00       0.00          0        247          0           1
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        4      0.01       0.01          0        247          0           1
+

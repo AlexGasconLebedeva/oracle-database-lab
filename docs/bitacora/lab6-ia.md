@@ -78,3 +78,54 @@ grep -n -i "academia_app" scripts/lab6/*.sql scripts/lab6/*.sh | head -20
 - Propósito (para qué lo necesitaba): buscar dónde se arranca el servicio.
 - Observación: el comando incluía scripts/lab6/08-guardia.sh y mostró algunas de sus líneas antes de terminar los incidentes. La causa del incidente 2 ya la había establecido con mi propia evidencia (sección 6 del diagnóstico y lsnrctl), antes de ver esas líneas.
 - Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera): no aplica, la salida no se guardó
+
+## Entrada 5
+- Herramienta: Claude (chat)
+- Prompt (literal):
+```text
+1. Hipótesis
+El script probablemente incluyó `APP_ACADEMIA` porque confundió la cuenta de aplicación con la cuenta administrativa. Una es una cuenta de servicio y la otra se utiliza para administrar la base de datos.
+2. Intervención mínima
+Desbloquear únicamente `APP_ACADEMIA`, sin cambiar su contraseña: ALTER USER APP_ACADEMIA ACCOUNT UNLOCK;
+3. Validación
+Consultar el estado de la cuenta con el mismo diagnóstico y comprobar que aparece `OPEN`. Probar una conexión real mediante scripts/ops/app.sh. Debe conectar correctamente sin errores de cuenta bloqueada.
+4. Cambio estructural
+Modificar el script de bajas para excluir las cuentas técnicas y de aplicación, evitando que vuelva a bloquear `APP_ACADEMIA` por error.
+```
+- Código recibido (el fragmento, o la ruta del archivo donde está):
+```text
+SELECT username, account_status, lock_date, last_login, profile, created FROM dba_users WHERE username IN ('APP_ACADEMIA','ANA_GARCIA');  (por ro.sh en FREEPDB1)
+ALTER SESSION SET CONTAINER = FREEPDB1;
+ALTER USER app_academia ACCOUNT UNLOCK;
+bash scripts/ops/ro.sh scripts/lab6/08-diagnostico.sql
+SELECT 'conecta' AS prueba FROM dual;  (por scripts/ops/app.sh)
+```
+- Dónde lo usé (parte, script o pregunta): Parte I, incidente 3 (INC-603, ORA-28000)
+- Propósito (para qué lo necesitaba): comparar las cuentas, desbloquear APP_ACADEMIA sin cambiar su contraseña y validar con el diagnóstico y una conexión real.
+- Qué hace:
+  - ALTER SESSION SET CONTAINER = FREEPDB1 cambia a la PDB. ALTER USER app_academia ACCOUNT UNLOCK desbloquea la cuenta. Hay que hacerlo en la PDB porque es una cuenta local de esa base de datos.
+  - La consulta a dba_users sirve para comparar las cuentas ANA_GARCIA y APP_ACADEMIA, comprobar sus estados, fechas y perfiles, e identificar cuál estaba bloqueada.
+  - El diagnóstico (sección 7) comprueba el estado de las cuentas. app.sh comprueba que la aplicación puede conectarse realmente después del desbloqueo.
+- Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera): script/20261214T103952Z_08-incidente3-cuentas.script.log, script/20261214T104221Z_08-incidente3-unlock.script.log, script/20261214T104221Z_08-incidente3-validacion.script.log y script/20261214T104226Z_08-incidente3-conexion.script.log
+
+## Entrada 6
+- Herramienta: Claude (chat)
+- Prompt (literal):
+```text
+Hagamos el 1 2 3 y 4
+```
+- Código recibido (el fragmento, o la ruta del archivo donde está):
+```text
+docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba  con SHUTDOWN IMMEDIATE y STARTUP
+bash scripts/ops/ro.sh scripts/ops/validar-arranque.sql
+bash scripts/ops/ro.sh scripts/lab6/08-diagnostico.sql
+docker exec oralab-26ai lsnrctl status | grep -E '^Service'
+```
+- Dónde lo usé (parte, script o pregunta): Parte I, incidente 2, para comprobar si academia_app vuelve tras reiniciar la instancia
+- Propósito (para qué lo necesitaba): comprobar con un reinicio real si el servicio y la PDB vuelven solos, para poder escribirlo en el postmortem con evidencia.
+- Qué hace:
+  - SHUTDOWN IMMEDIATE apaga la instancia ordenadamente y deshace las transacciones pendientes. STARTUP vuelve a arrancarla. Es diferente de reiniciar el contenedor porque reinicia Oracle, no todo el entorno del contenedor.
+  - validar-arranque.sql comprueba que la instancia y la PDB han arrancado correctamente y están en los estados esperados.
+  - lsnrctl status | grep '^Service' comprueba que el listener reconoce y anuncia los servicios disponibles.
+  - El reinicio demuestra que un servicio que ya estaba arrancado vuelve a estar disponible después de reiniciar, pero no garantiza que siga activo si alguien lo detiene manualmente.
+- Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera): script/20261214T104415Z_08-incidente2-reinicio.script.log, script/20261214T104512Z_08-incidente2-reinicio-validar.script.log, script/20261214T104515Z_08-incidente2-reinicio-diagnostico.script.log y script/20261214T104519Z_08-incidente2-reinicio-listener.script.log

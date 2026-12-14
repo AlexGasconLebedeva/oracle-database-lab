@@ -4,6 +4,8 @@
 # Uso: bash scripts/ops/backup-estado.sh <etiqueta-en-kebab-case>     (p. ej.: lab3-final)
 set -euo pipefail
 source scripts/deployment/env/00-config.sh
+[ -f scripts/ops/cabecera.sh ] && { source scripts/ops/cabecera.sh "backup-estado-${1:-}" || exit 2; }   # Lab 6: cabecera de evidencia
+docker info > /dev/null 2>&1 || { echo "ERROR: Docker no responde (¿está arrancado Docker Desktop o el servicio docker?). No se ha tocado nada." >&2; exit 1; }
 
 ETIQUETA="${1:?Uso: backup-estado.sh <etiqueta, p. ej. lab3-final>}"
 [[ "$ETIQUETA" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "La etiqueta debe ir en kebab-case (p. ej. lab3-final)"; exit 2; }
@@ -21,7 +23,7 @@ echo "Volumen: ${USADO} MB · libre en backups/: ${LIBRE} MB"
 [ "$LIBRE" -gt "$USADO" ] || { echo "Espacio insuficiente para la copia"; exit 1; }
 
 echo "== 2. Inventario de archivos (base abierta) =="
-docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba \
+docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$CONT_NAME" sqlplus -s -L / as sysdba \
   < scripts/ops/inventario-archivos.sql > "$DEST/inventario.txt"
 cat "$DEST/inventario.txt"
 
@@ -30,9 +32,9 @@ echo "== 3. Cobertura: ¿está todo dentro de $DATA_ROOT (el volumen)? =="
 grep '^FILE|' "$DEST/inventario.txt" | cut -d'|' -f3 | sort -u | while read -r f; do
   real=$(docker exec "$CONT_NAME" readlink -f "$f")
   if [[ "$real" == "$DATA_ROOT"/* ]]; then
-    echo " dentro $f"
+    echo "  dentro  $f"
   else
-    echo " FUERA    $f"
+    echo "  FUERA   $f"
     echo "$real" >> "$DEST/extras.lst"
   fi
 done
@@ -41,7 +43,7 @@ done
 trap 'echo "== Arranque del contenedor =="; docker start "$CONT_NAME" > /dev/null' EXIT
 
 echo "== 4. Parada limpia: SHUTDOWN IMMEDIATE y docker stop =="
-echo "SHUTDOWN IMMEDIATE" | docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba
+echo "SHUTDOWN IMMEDIATE" | docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$CONT_NAME" sqlplus -s -L / as sysdba
 docker stop -t 120 "$CONT_NAME" > /dev/null
 
 echo "== 5. Copia del volumen (tar + gzip, conservando dueños y permisos) =="
@@ -55,9 +57,9 @@ while read -r f; do
   n=$((n + 1))
   docker cp "$CONT_NAME:$f" - | gzip > "$DEST/extras/extra_$n.tar.gz"
   echo "extra_$n.tar.gz|$f" >> "$DEST/extras/mapa.txt"
-  echo " copiado $f"
+  echo "  copiado $f"
 done < "$DEST/extras.lst"
-[ "$n" -eq 0 ] && echo " ninguno: el volumen contiene toda la base de datos"
+[ "$n" -eq 0 ] && echo "  ninguno: el volumen contiene toda la base de datos"
 
 echo "== 7. Manifiesto y sumas SHA-256 =="
 {

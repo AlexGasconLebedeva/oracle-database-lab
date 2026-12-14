@@ -1,0 +1,20 @@
+== antes del reinicio: servicios ==
+Services Summary...
+Service "5e1706e2311507e3e0630b00580ada81" has 1 instance(s).
+Service "FREE" has 1 instance(s).
+Service "FREEXDB" has 1 instance(s).
+Service "academia_app" has 1 instance(s).
+Service "freepdb1" has 1 instance(s).
+== reinicio: SHUTDOWN IMMEDIATE + STARTUP ==
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+ORACLE instance started.
+
+Total System Global Area 1603452272 bytes
+Fixed Size		    5086576 bytes
+Variable Size		  469762048 bytes
+Database Buffers	 1124073472 bytes
+Redo Buffers		    4530176 bytes
+Database mounted.
+Database opened.

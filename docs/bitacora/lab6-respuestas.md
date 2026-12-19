@@ -84,25 +84,25 @@ En `07-adr-trazas`, la consulta realizó 247 lecturas lógicas, según el campo 
 - INC-603:
 
 ## 10. Simulacro de examen 1Z0-182 (letra y Parte donde lo comprobé)
-- S1:
-- S2:
-- S3:
-- S4:
-- S5:
-- S6:
-- S7:
-- S8:
-- S9:
-- S10:
-- S11:
-- S12:
-- S13:
-- S14:
-- S15:
-- S16:
-- S17:
-- S18:
-- S19:
-- S20:
-- S21:
-- S22:
+- S1: B (Parte F)
+- S2: C (Parte C)
+- S3: B (Parte C)
+- S4: B y C (Parte C)
+- S5: C (Parte C)
+- S6: B (Parte C)
+- S7: A (Parte D)
+- S8: B (Parte D)
+- S9: C (Parte D)
+- S10: C (Parte D)
+- S11: B (Parte E)
+- S12: A y C (Parte E)
+- S13: B (Parte F)
+- S14: A y C (Parte F)
+- S15: A y C (Parte F)
+- S16: B (Parte F)
+- S17: B (Parte G)
+- S18: B (Parte G)
+- S19: A y B (Parte H)
+- S20: B (Parte H)
+- S21: C (Parte H)
+- S22: C (Parte I)

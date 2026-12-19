@@ -1,0 +1,8 @@
+== EVIDENCIA alumno=E006 hora=2026-12-14T10:39:52Z origen=08-cuentas
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-14T10:10:22 scn=3323125
+
+[1mUSERNAME[m        [1mACCOUNT_STATUS[m    [1mLOCK_DATE[m           [1mLAST_LOGIN[m          [1mPROFILE[m         [1mCREATED[m       
+_______________ _________________ ___________________ ___________________ _______________ _____________ 
+ANA_GARCIA      OPEN                                  2026-12-14 11:24    PRF_PERSONAS    2026-12-14    
+APP_ACADEMIA    LOCKED            2026-12-14 10:37    2026-12-14 11:30    DEFAULT         2026-12-14    
+

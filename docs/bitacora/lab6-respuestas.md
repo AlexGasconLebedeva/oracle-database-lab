@@ -43,16 +43,27 @@ En el delta de la sección 4 de 04-deltas, la carga de 10 recorridos de PEDIDO c
 
 ### Partes F-G
 **11.** Tres medidas de TBS_ACADEMIA_HIST antes de la carga y cuál usarías para alertar:
+En `05-almacenamiento`, sección 2, línea 24, `TBS_ACADEMIA_HIST` tenía 10 MB asignados, 3,9 MB libres y podía crecer hasta 40 MB. Para alertar usaría el porcentaje ocupado respecto al máximo de 40 MB, porque con `AUTOEXTEND` todavía puede crecer más allá de los 10 MB asignados; así el aviso refleja mejor cuánto falta para alcanzar el límite.
+
 
 **12.** Quién insertó y quién «pagó» en el ORA-01950; por qué ampliar el tablespace no resolvía el ORA-01536:
+El script `scripts/lab6/05-almacenamiento.sql` lo ejecuté como `SYS`, pero quien pagaba el espacio era `CARGA_HIST`, porque era el dueño del segmento y tenía cuota inicial 0. Por eso el primer `INSERT` dio `ORA-01950`; después le asigné 2 MB de cuota, pero el siguiente intento dio `ORA-01536` al agotarla, aunque el tablespace todavía tenía espacio libre.
+
 
 **13.** Tiempo suspendida la carga reanudable y evidencia en el alert log:
+En `05-resumable`, la operación quedó `SUSPENDED` por `ORA-01536`, con un `TIMEOUT` de 180 segundos y `SUSPEND_TIME` a las 10:16:33. El DBA la revisó unos 12 segundos después y la aplicación terminó a las 10:16:48; por eso estimo que la suspensión duró cerca de 12 segundos, aunque no tengo una duración exacta registrada.
+
 
 **14.** Filas, bloques y cuota antes y después del SHRINK; por qué el DELETE no devolvió el espacio:
+En `05-hwm-shrink`, antes del `DELETE` había 20 000 filas y 2944 bloques, con 23 MB; después de borrar 18 000 filas quedaron 2000 filas, pero seguían los mismos 2944 bloques y 23 MB. Tras `SHRINK SPACE` quedaron 2000 filas, 304 bloques y 2,4 MB, que fue también la cuota consumida al final. Esto pasa porque el `DELETE` no baja por sí solo la HWM (marca de agua alta), así que los bloques por encima de esa marca no se devuelven hasta hacer el `SHRINK`.
+
 
 **15.** Valores del perfil DEFAULT; dos límites de PRF_PERSONAS justificados:
+En `06-gobierno-acceso`, `PRF_PERSONAS` limita los intentos fallidos a 3 para reducir el riesgo de que alguien pruebe muchas contraseñas, y deja la contraseña válida 90 días para obligar a renovarla periódicamente. También exige la función `ora12c_verify_function`, que ayuda a evitar contraseñas demasiado débiles; por eso rechazó `prueba_debil` con `ORA-28003` y `ORA-20000`, al tener menos de 8 caracteres.
+
 
 **16.** Por qué Ana pudo leer ACA_MATRICULAS sin concesión por nombre; error al cambiar el nombre de un alumno:
+En `06-probar-acceso`, Ana pudo leer `ACA_ESTUDIANTES` (20 000 filas) y `ACA_MATRICULAS` (60 000 filas) porque tenía el privilegio concedido a nivel de esquema, no una concesión individual por cada tabla. Pudo modificar `ESTADO`, pero al intentar cambiar el nombre recibió `ORA-41900` (línea 49) por falta de privilegio `UPDATE` sobre esa columna; al borrar también falló por falta de `DELETE` (línea 58).
 
 ### Partes H-I
 **17.** Objetos invalidados en cada uno de los tres cambios de columna; por qué no con la columna nueva:

@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# scripts/deployment/env/08-aplicar-migraciones.sh — versión 2 (Lab 4)
+# scripts/deployment/env/08-aplicar-migraciones.sh — versión 3 (Lab 5)
 # Aplica las migraciones indicadas, en orden, como SYSDBA con autenticación del SO (sin contraseña).
-# Cambios frente al Lab 3: ya no pasa "sys/<contraseña>@..." en la línea de comandos (se veía con ps
-# y en el historial) y recibe las migraciones como argumentos, así sirve para V002, V003 y siguientes.
-# Uso: bash scripts/deployment/env/08-aplicar-migraciones.sh V002__datos_demo_academia [V003__...]
+# Variables opcionales (por defecto, el comportamiento del Lab 4):
+#   MIG_EVID  carpeta donde se guarda el spool   (por defecto docs/bitacora/lab4/evidencia/spool)
+#   MIG_PARTE número de evidencia del nombre      (por defecto 04)
+# Uso: [MIG_EVID=... MIG_PARTE=01] bash scripts/deployment/env/08-aplicar-migraciones.sh V004__banco_tiendasur
 set -euo pipefail
 source scripts/deployment/env/00-config.sh
 [ $# -ge 1 ] || { echo "Uso: $0 <migración> [migración...] (nombre sin .sql)"; exit 2; }
-DEST="docs/bitacora/lab4/evidencia/spool"
+DEST="${MIG_EVID:-docs/bitacora/lab4/evidencia/spool}"
+PARTE="${MIG_PARTE:-04}"
 mkdir -p "$DEST"
 for MIG in "$@"; do
   FILE="database/migrations/$MIG.sql"
   [ -f "$FILE" ] || { echo "ERROR: no existe $FILE"; exit 2; }
-  LOG="$DEST/$(ts)_04-$MIG.spool.log"
+  LOG="$DEST/$(ts)_${PARTE}-$MIG.spool.log"
   echo ">> Aplicando $MIG"
-  if ! docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba < "$FILE" | tee "$LOG"; then
+  if ! docker exec -i -e NLS_LANG=.AL32UTF8 "$CONT_NAME" sqlplus -s -L / as sysdba < "$FILE" | tee "$LOG"; then
     echo "ERROR en $MIG: revisa $LOG antes de continuar"
     exit 1
   fi

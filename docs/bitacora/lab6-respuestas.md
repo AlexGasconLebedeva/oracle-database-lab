@@ -67,10 +67,16 @@ En `06-probar-acceso`, Ana pudo leer `ACA_ESTUDIANTES` (20 000 filas) y `ACA_MAT
 
 ### Partes H-I
 **17.** Objetos invalidados en cada uno de los tres cambios de columna; por qué no con la columna nueva:
+En `07-objetos`, al añadir una columna nueva no se invalidó ningún objeto, porque Oracle usa dependencias de grano fino y los objetos no dependían de esa columna. Al ampliar `email_institucional` quedó `V_CONTACTO_LAB6` como `INVALID`; al ampliar `nombres` se invalidaron `V_ACTIVOS_LAB6` y, por depender de ella, también `F_TOTAL_ACTIVOS_LAB6`.
+
 
 **18.** Según los advisors, ¿mejora el DB time al duplicar la SGA?; tamaño de PGA con sobreasignaciones:
+En `07-memoria`, sección 5, al duplicar la SGA a 3072 MB (`FACTOR 2`), el `ESTD_DB_TIME_FACTOR` sigue en 1 y las lecturas físicas estimadas son 28344, así que no se estima una mejora en el tiempo de base de datos. En la PGA, `OVERALLOC` vale 2 con 128 y 256 MB, pero pasa a 0 desde 384 MB, que es el primer tamaño probado sin sobreasignación.
+
 
 **19.** Lecturas lógicas de la consulta de la aplicación según la traza (o tkprof) y línea que lo dice:
+En `07-adr-trazas`, la consulta realizó 247 lecturas lógicas, según el campo `cr=247` de la línea 74 de la traza. El informe `tkprof` también muestra 247 en `Fetch` y en `total`; no uso el `cr=208` de `EXEC`, porque corresponde a otra fase de la ejecución.
+
 
 **20.** Por incidente: evidencia clave, intervención y validación (una línea cada uno):
 - INC-601:

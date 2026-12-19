@@ -25,5 +25,5 @@ Así se detectaría tanto un fallo tras un reinicio como una parada manual poste
 - Diagnóstico: La consulta a `DBA_USERS` y la sección 7 del diagnóstico mostraron que `APP_ACADEMIA` estaba bloqueada. El estado `LOCKED` indicaba un bloqueo manual, no por intentos fallidos.
 - Causa raíz: El script trimestral de bajas no diferenciaba las cuentas personales de las cuentas técnicas de aplicación y bloqueó `APP_ACADEMIA`.
 - Intervención: `ALTER SESSION SET CONTAINER = FREEPDB1;` y `ALTER USER APP_ACADEMIA ACCOUNT UNLOCK;`. Se desbloqueó únicamente la cuenta afectada, sin cambiar su contraseña.
-- Validación: El diagnóstico confirmó que la cuenta estaba OPEN y `scripts/ops/app.sh` permitió realizar una conexión real.
+- Validación: El diagnóstico salio vacío y app.sh devolvió conecta.
 - Acción preventiva: Modificar el script de bajas para excluir las cuentas técnicas y de aplicación, añadiendo una lista de cuentas protegidas y una comprobación antes de ejecutar los bloqueos.

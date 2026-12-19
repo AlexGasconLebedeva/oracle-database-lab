@@ -62,7 +62,7 @@ SELECT 'conecta' AS prueba FROM dual;  (por scripts/ops/app.sh)
   - lsnrctl status | grep '^Service': comprueba que el listener reconoce y anuncia el servicio.
   - Consulta a dba_pdb_saved_states: comprueba si el estado de apertura de la PDB está guardado para futuros reinicios. No demuestra que el servicio esté arrancado ni registrado.
   - Prueba con app.sh: comprueba que una aplicación puede conectarse realmente utilizando el servicio academia_app.
-- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** script/20261214T102936Z_08-incidente2-estado-guardado.script.log, script/20261214T102953Z_08-incidente2-start.script.log, script/20261214T102958Z_08-incidente2-validacion.script.log, script/20261214T103002Z_08-incidente2-listener.script.log y script/20261214T103003Z_08-incidente2-conexion.script.log
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** script/20261214T102936Z_08-incidente2-estado-guardado.script.log, script/20261214T102953Z_08-incidente2-start.script.log, script/20261214T102958Z_08-incidente2-validacion.script.log, script/20261219T121338Z_08-incidente2-listener.script.log y script/20261214T103003Z_08-incidente2-conexion.script.log
 
 ## Entrada 4
 - **Herramienta:** Claude (chat)
@@ -129,4 +129,4 @@ docker exec oralab-26ai lsnrctl status | grep -E '^Service'
   - validar-arranque.sql comprueba que la instancia y la PDB han arrancado correctamente y están en los estados esperados.
   - lsnrctl status | grep '^Service' comprueba que el listener reconoce y anuncia los servicios disponibles.
   - El reinicio demuestra que un servicio que ya estaba arrancado vuelve a estar disponible después de reiniciar, pero no garantiza que siga activo si alguien lo detiene manualmente.
-- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** script/20261214T104415Z_08-incidente2-reinicio.script.log, script/20261214T104512Z_08-incidente2-reinicio-validar.script.log, script/20261214T104515Z_08-incidente2-reinicio-diagnostico.script.log y script/20261214T104519Z_08-incidente2-reinicio-listener.script.log
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** script/20261219T121338Z_08-incidente2-reinicio.script.log, script/20261214T104512Z_08-incidente2-reinicio-validar.script.log, script/20261214T104515Z_08-incidente2-reinicio-diagnostico.script.log y script/20261219T121420Z_08-incidente2-reinicio-listener.script.log

@@ -93,15 +93,52 @@ Para corregirlo, creé un grupo de estadísticas extendidas con `DBMS_STATS.CREA
 
 ## Parte E · C12 · Estadísticas obsoletas
 1. Filas según las estadísticas y reales; método de unión y lecturas antes y después.
+
+Q12
+Antes de actualizar las estadísticas, Oracle estimaba 100 filas (`E-Rows`), pero la ejecución devolvía unas 200.000 (`A-Rows`). La diferencia provocaba que eligiera un `NESTED LOOPS`, con 212.241 lecturas. El plan tenía el hash `3942147839` y el `SQL_ID` era `ffmscb8dkfswk` (`C12_diagnosticar.txt`, líneas 13, 19 y 24-28). Además, se habían realizado 200.000 `INSERTS`, las estadísticas indicaban `NUM_ROWS` 100 y aparecían como obsoletas (`STALE = YES`) (`C12_diagnosticar.txt`, líneas 46 y 52).
+
+Después de recoger las estadísticas, Oracle estimó 200.000 filas y obtuvo 200.000 reales. Cambió el método de unión a `HASH JOIN` y las lecturas bajaron a 5.907; el nuevo plan hash fue `582079594` (`C12_solucionar.txt`, líneas 28 y 33-37). La validación confirma las estadísticas actualizadas y la reducción de 212.241 a 5.907 lecturas (`C12_validar.txt`, líneas 12-14). Por tanto, las estadísticas obsoletas provocaban una estimación muy inferior al número real de filas y llevaban a elegir un plan menos eficiente.
+
 2. ¿Por qué la tarea automática no lo habría arreglado a tiempo? ¿Quién debe recoger y cuándo?
+
+Q13
+La tarea automática de recopilación de estadísticas está habilitada (`ENABLED`), así que el problema no es que esté desactivada (`C12_observar.txt`, línea 12). El problema es el horario: la ventana `MONDAY_WINDOW` empieza a las 22:00 y dura cuatro horas, por lo que termina a las 02:00 (`C12_observar.txt`, líneas 23-24). El caso pone como ejemplo una carga que termina a las 3:00: para entonces la ventana ya ha cerrado y la tarea no volverá a recoger estadísticas hasta la noche siguiente. Por eso, durante el día siguiente las estadísticas seguirían obsoletas y el informe de primera hora se ejecutaría con datos antiguos (`C12_observar.txt`, línea 35). En mi laboratorio, la carga se realizó a las 11:54 (`C12_entender.txt`).
+
+El umbral de obsolescencia está configurado en `STALE_PERCENT = 10` (`C12_observar.txt`, línea 30). Para evitar que el informe utilice estadísticas antiguas, el proceso de carga debe recogerlas al terminar las inserciones, antes de generar el informe. La tarea automática puede seguir encargándose de la recopilación nocturna habitual (`C12_observar.txt`, línea 36).
 
 ## Parte E · C13 · El ciclo de estadísticas con red
 1. Describe el ciclo que seguiste (pendientes, probar, publicar, restaurar, bloquear) con la vista que comprueba cada paso.
+
+Q14
+Primero dejé las estadísticas pendientes sin publicar, configurando `PUBLISH = FALSE` (`C13_solucionar.txt`, línea 12). Para comprobar la diferencia, consulté `DBA_TAB_STATISTICS`, que mostraba las estadísticas publicadas de las 12:00:12, y `DBA_TAB_PENDING_STATS`, que mostraba las pendientes de las 12:01:07 para una tabla de 1.000.000 de filas (`C13_solucionar.txt`, líneas 20-22 y 26-27).
+
+Antes de publicarlas, probé su efecto sin que otras sesiones las vieran. Para ello, configuré `optimizer_use_pending_statistics = TRUE`, que hace que solo mi sesión utilice las estadísticas pendientes (`C13_solucionar.txt`, líneas 37-43). Después ejecuté `EXPLAIN PLAN` y consulté `PLAN_TABLE`: la estimación bajó de 250.000 filas, con las estadísticas anteriores (`C13_entender.txt`), a 185.277 con las pendientes (`C13_solucionar.txt`, líneas 45-49). Así comprobé que las nuevas estadísticas corregían la estimación antes de publicarlas.
+
+Después publiqué las estadísticas con `PUBLISH_PENDING_STATS` y volví a dejar `PUBLISH = TRUE` (`C13_solucionar.txt`, líneas 63 y 67). Comprobé de nuevo `DBA_TAB_STATISTICS`: `LAST_ANALYZED` se había actualizado a las 12:01:07 y `STALE_STATS` indicaba que las estadísticas ya no estaban obsoletas (`C13_solucionar.txt`, líneas 73-75). La validación confirmó que la estimación de 185.277 coincidía con las filas reales, que el histograma era `FREQUENCY`, que no quedaban estadísticas pendientes y que `PUBLISH` estaba en `TRUE` (`C13_validar.txt`, líneas 12-15).
+
+A continuación, revisé `DBA_TAB_STATS_HISTORY`, donde comprobé el historial de estadísticas y su retención de 31 días (`C13_observar.txt`, líneas 17-19 y 27). Después utilicé `RESTORE_TABLE_STATS` para volver a una versión anterior, tomando como referencia un momento de 60 segundos antes (`C13_observar.txt`, línea 33). Esta restauración sirve como vuelta atrás si publicar las estadísticas empeora el resultado: recuperé la versión anterior, que no tenía histograma. Lo comprobé en `DBA_TAB_COL_STATISTICS`, donde `HISTOGRAM` aparecía como `NONE` (`C13_observar.txt`, líneas 39 y 41).
+
+Por último, bloqueé las estadísticas con `LOCK_TABLE_STATS` y consulté `DBA_TAB_STATISTICS`, donde la columna `STATTYPE_LOCKED` mostraba `ALL` (`C13_observar.txt`, líneas 47 y 55). Después las desbloqueé con `UNLOCK_TABLE_STATS` (`C13_observar.txt`, línea 74).
+
 2. ¿Qué error obtuviste al recoger sobre estadísticas bloqueadas y cómo se recoge si de verdad hace falta?
+
+Q15
+Al intentar recoger estadísticas sobre una tabla cuyas estadísticas estaban bloqueadas, obtuve el error `ORA-20005: object statistics are locked (stattype = ALL)` (`C13_observar.txt`, línea 64). El bloqueo sirve para proteger las estadísticas de una tabla de trabajo frente a cambios de la tarea automática, como explica la idea 3 del caso. Si realmente necesito actualizarlas, puedo forzar la operación utilizando `force => TRUE`, como indica el caso (`C13_observar.txt`, líneas 100-101).
 
 ## Parte E · C14 · El índice invisible
 1. Lecturas por apertura del panel antes y después. ¿Cómo probaste el índice sin que lo viera nadie más?
+
+Q16
+Antes de crear el índice, el panel necesitaba 24,9 ms y realizaba 5.265 lecturas por apertura (`C14_provocar.txt`, línea 20). Creé el índice como `INVISIBLE` y comprobé que estaba en estado `VALID` y tenía 3.206 bloques hoja (`C14_solucionar.txt`, líneas 9 y 17). Al ser invisible, Oracle siguió utilizando `TABLE ACCESS FULL`, con el mismo plan hash `2571571058` (`C14_solucionar.txt`, líneas 31 y 38).
+
+Para probarlo sin que otras sesiones lo utilizaran, activé `optimizer_use_invisible_indexes = TRUE` únicamente en mi sesión (`C14_solucionar.txt`, línea 45). Así comprobé que Oracle podía usar el índice mediante `INDEX RANGE SCAN`, con el plan hash `2691093566` y 116 `Buffers` (`C14_solucionar.txt`, líneas 60, 65 y 68). Después volví a poner el parámetro en `FALSE` y publiqué el índice con `ALTER INDEX ... VISIBLE` (`C14_solucionar.txt`, líneas 78 y 84). Tras el cambio, el panel pasó a tardar 0,38 ms y a realizar 118 lecturas por apertura (`C14_solucionar.txt`, línea 94). La validación confirmó la mejora, comparando 118 lecturas frente a las 5.265 iniciales (`C14_validar.txt`, líneas 12-14).
+
 2. Redo con el índice INVISIBLE y VISIBLE: ¿qué demuestra?
+
+Q17
+El consumo de redo fue de 9.008 KB sin índice, 10.403 KB con el índice invisible y 10.402 KB con el índice visible (`C14_observar.txt`, línea 9). Esto demuestra que un índice invisible también tiene coste al modificar datos: aunque no se utilice para las consultas de otras sesiones, Oracle debe mantenerlo durante las escrituras. Por tanto, hacerlo invisible permite probar su efecto en las consultas, pero no evita el coste de mantenimiento del índice (`C14_observar.txt`, línea 20).
+
+La prueba se realiza en una sola sesión mediante `optimizer_use_invisible_indexes = TRUE` (`C14_observar.txt`, línea 21). Además, al diseñar un índice compuesto conviene colocar primero las columnas usadas en condiciones de igualdad y dejar al final la columna utilizada para el rango (`C14_observar.txt`, línea 23).
 
 ## Parte F · C17 · INC-604 con AWR, ASH y ADDM
 1. SLI y SLO; p95 antes y después; instantáneas AWR que usaste.

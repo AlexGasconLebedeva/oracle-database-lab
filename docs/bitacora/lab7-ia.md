@@ -109,3 +109,45 @@ awk '{print} index($0,"1. Estimación y filas reales")==1{print ""; while((getli
 - **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los resultados de los casos C07 y C08 de la Parte D y comprobar que mis respuestas explicaban correctamente los problemas detectados y las mejoras aplicadas.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender por qué en C07 Oracle convertía `CODIGO_POSTAL` con `TO_NUMBER` y cómo eso impedía utilizar el índice. También comprendí la diferencia entre el plan estimado con `EXPLAIN PLAN` y el plan real consultado con `DISPLAY_CURSOR`. En C08 aprendí a interpretar las diferencias entre `E-Rows` y `A-Rows`, por qué Oracle calculaba mal las filas al tratar ciudad y comunidad como columnas independientes y cómo las estadísticas extendidas del grupo de columnas mejoraban esa estimación. Además, revisé mis respuestas Q8 a Q11 y corregí explicaciones y citas para que coincidieran con los resultados de los archivos de evidencia.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T114310Z_C07_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114312Z_C07_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T114401Z_C07_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114426Z_C07_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114427Z_C07_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114429Z_C07_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114714Z_C08_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114716Z_C08_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T114808Z_C08_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114838Z_C08_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114839Z_C08_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114841Z_C08_observar.txt
+
+## Entrada 5
+- **Herramienta:** Claude (chat)
+- **Prompt (literal, copiado tal cual):**
+```
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ awk '/^## Parte E/{f=1;print NR": "$0;next} f&&/^## Parte F/{exit} f{print NR": "$0}' docs/bitacora/lab7-respuestas.md
+caso C12 provocar
+caso C12 entender
+(sigue la salida del terminal)
+
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ caso C13 provocar
+caso C13 entender
+(sigue la salida del terminal)
+
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ awk '{print} index($0,"1. Describe el ciclo que seguiste")==1{print ""; while((getline l < "/tmp/q14.txt")>0) print l; print ""} index($0,"2. ¿Qué error obtuviste")==1{print ""; while((getline l < "/tmp/q15.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+(sigue la salida del terminal, con `caso C14 provocar` y `caso C14 entender`)
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+Recibí comandos `grep -n` para localizar información en los archivos de evidencia y comandos `awk` para insertar mis respuestas en la plantilla. Los comandos `caso C12 ...`, `caso C13 ...` y `caso C14 ...` proceden del kit del laboratorio y no los atribuyo a Claude. Ejecuté estos comandos:
+```bash
+grep -n -E "ffmscb8dkfswk|Plan hash|NESTED LOOPS|TABLE ACCESS FULL|INDEX UNIQUE|212K|INSERTS|STALE|^ +100 |^ +200000" docs/bitacora/lab7/evidencia/casos/*C12_diagnosticar.txt
+grep -n -E "Plan hash|HASH JOIN|TABLE ACCESS FULL|5907|SQL_ID" docs/bitacora/lab7/evidencia/casos/*C12_solucionar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C12_validar.txt
+grep -n -E "ENABLED|MONDAY_WINDOW|22:00|STALE_PERCENT|retener|^1\.|^2\." docs/bitacora/lab7/evidencia/casos/*C12_observar.txt
+grep -n -E "publicadas|pendientes|ESTIMADAS|185277|^ +NO|PUBLISH" docs/bitacora/lab7/evidencia/casos/*C13_solucionar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C13_validar.txt
+grep -n -E "RESTORE|HISTOGRAM|NONE|^ +31|^ALL|ORA-20005|LOCK_TABLE|force|retener|^[123]\." docs/bitacora/lab7/evidencia/casos/*C13_observar.txt
+grep -n -E "12:01:07|12:01:10|12:00:13|10:23:12|STALE" docs/bitacora/lab7/evidencia/casos/*C13_solucionar.txt docs/bitacora/lab7/evidencia/casos/*C13_observar.txt
+grep -n -E "Panel abierto|lecturas|INVISIBLE|VALID|^ +3206|Plan hash|TABLE ACCESS|INDEX RANGE|optimizer_use_invisible|VISIBLE|^\|\*? +3 |^\| +0 " docs/bitacora/lab7/evidencia/casos/*C14_solucionar.txt docs/bitacora/lab7/evidencia/casos/*C14_provocar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C14_validar.txt
+grep -n -E "Redo|9008|10403|10402|retener|^[1-4]\." docs/bitacora/lab7/evidencia/casos/*C14_observar.txt
+awk '{print} index($0,"1. Filas según las estadísticas")==1{print ""; while((getline l < "/tmp/q12.txt")>0) print l; print ""} index($0,"2. ¿Por qué la tarea automática")==1{print ""; while((getline l < "/tmp/q13.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+awk '{print} index($0,"1. Describe el ciclo que seguiste")==1{print ""; while((getline l < "/tmp/q14.txt")>0) print l; print ""} index($0,"2. ¿Qué error obtuviste")==1{print ""; while((getline l < "/tmp/q15.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+awk '{print} index($0,"1. Lecturas por apertura del panel")==1{print ""; while((getline l < "/tmp/q16.txt")>0) print l; print ""} index($0,"2. Redo con el índice INVISIBLE")==1{print ""; while((getline l < "/tmp/q17.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte E, casos C12, C13 y C14 (preguntas 12 a 17)
+- **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los resultados de los casos C12, C13 y C14 de la Parte E y comprobar que mis respuestas explicaban correctamente las pruebas realizadas y sus resultados.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender cómo las estadísticas obsoletas afectaban al plan de ejecución en C12 y por qué era necesario recogerlas después de la carga de datos. En C13 comprendí cómo probar estadísticas pendientes antes de publicarlas, restaurar una versión anterior y bloquear o desbloquear estadísticas. En C14 aprendí a probar un índice invisible solo en mi sesión, comprobar la mejora en las lecturas y entender que el índice también genera coste de redo aunque sea invisible. Además, revisé las respuestas Q12 a Q17 y corregí las explicaciones, las cifras y las citas para que coincidieran con los archivos de evidencia.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T115420Z_C12_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115422Z_C12_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T115526Z_C12_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115600Z_C12_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115601Z_C12_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115603Z_C12_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120016Z_C13_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120017Z_C13_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T120041Z_C13_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120112Z_C13_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120113Z_C13_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120120Z_C13_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123528Z_C14_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123530Z_C14_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T123554Z_C14_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123651Z_C14_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123652Z_C14_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123655Z_C14_observar.txt

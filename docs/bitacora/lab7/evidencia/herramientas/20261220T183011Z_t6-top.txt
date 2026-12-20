@@ -1,0 +1,12 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T18:30:11Z origen=t6/top
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4797510
+== Top 5 sentencias por elapsed (filtro: -) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+0c193fvpfa1hu          0          1       3.1     3074.8      97368          1 INSERT INTO t6.c18_snap VALUES ('LUNES_INI
+bxu1s25bf60rv          0          2       1.5      741.2      22050          1 begin prvt_hdm.execute_manual_actions( :db
+5rurx5xtjwcu2  185276389      11832       1.4        0.1          0          1 SELECT /*+ OPT_PARAM('_parallel_syspls_obe
+c3y3xqaxa0nwf 2327803816          1       1.0     1036.9       3307          1 select /*+ opt_param('_optimizer_use_auto_
+4zxrh77d4v3vj 1738720349       9330       0.8        0.1          1          0 SELECT idx_objn, nvl(idx_objd, 0), idx_bas
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

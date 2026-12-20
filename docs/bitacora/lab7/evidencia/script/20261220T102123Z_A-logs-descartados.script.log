@@ -1,0 +1,7 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T10:21:24Z origen=A-logs-descartados
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4724962
+== logs del Lab 6 movidos fuera del repositorio ==
+20261214T111240Z_09-verificacion-final.script.log
+20261219T120838Z_09-verificacion-final.script.log
+== apariciones en git status (debe ser 0) ==
+0

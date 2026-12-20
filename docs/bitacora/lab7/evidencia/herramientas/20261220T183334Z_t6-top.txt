@@ -1,0 +1,12 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T18:33:34Z origen=t6/top
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4797673
+== Top 5 sentencias por elapsed (filtro: CESTA) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+73kjrbnz7u8ty   70441968          1       0.3      264.1       1337          1 SELECT table_name, num_rows, blocks, avg_r
+5mwy25d0hcnu2  470663276          2       0.1       74.6     165560          1 SELECT COUNT(*), SUM(p.importe) FROM t6.ce
+1thgf9xmj6s38 1072032586          1       0.1      149.0        177          3 SELECT column_name, num_distinct, num_null
+3kbqf7uwv6q4m  542565500          1       0.1      125.5        179          1 SELECT m.inserts, m.updates, m.deletes, m.
+9xa2vquam7jhh 2666663749          1       0.1       85.2       7385     156000 INSERT INTO t6.cesta SELECT id_pedido, id_
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

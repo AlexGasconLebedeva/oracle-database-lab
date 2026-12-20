@@ -1,0 +1,47 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T18:59:27Z origen=t6/plan
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4800574
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058          1      327.5      13841 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1453 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     91 |  1453   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30001'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        50 2982358210      32773        0.3         96
+        49 2982358210         20        2.7         95
+        47 2982358210      32793        0.3         96
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.

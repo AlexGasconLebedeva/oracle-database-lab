@@ -1,0 +1,10 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T18:31:05Z origen=t6/top
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4797543
+== Top CESTA sentencias por elapsed (filtro: -) ==
+ FETCH FIRST CESTA ROWS ONLY
+             *
+ERROR at line 12:
+ORA-00904: "CESTA": invalid identifier
+Help: https://docs.oracle.com/error-help/db/ora-00904/
+
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

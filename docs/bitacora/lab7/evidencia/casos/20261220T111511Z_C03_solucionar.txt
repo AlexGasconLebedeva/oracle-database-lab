@@ -1,0 +1,22 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T11:15:11Z origen=t6/C03_solucionar
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4734156
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+
+System altered.
+
+== 5 000 fichas con la versión corregida (variable de enlace) ... ==
+
+PL/SQL procedure successfully completed.
+
+MODO       LLAMADAS   MS_TOTAL HARD_PARSES MS_POR_FICHA
+-------- ---------- ---------- ----------- ------------
+LITERAL        5000       3580        5056         .716
+BIND           5000        240          28         .048
+
+2 rows selected.
+

@@ -29,11 +29,35 @@ Los resultados coinciden aproximadamente con la concurrencia de cada tanda. Por 
 
 ## Parte C · C03 · Literales y análisis completos
 1. Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus cifras).
+
+Q4
+Con literales, el tiempo fue de 3.580 ms y se produjeron 5.056 hard parses. Con FORCE, el tiempo bajó a 340 ms y hubo 28 hard parses. Usando variables bind, el tiempo fue de 240 ms y también hubo 28 hard parses (`C03_observar.txt`, líneas 22-24).
+
+Las variables bind permiten reutilizar cursores en el shared pool, porque las consultas utilizan la misma estructura SQL y solo cambian los valores de los parámetros. Así se evita tener que analizar y crear un cursor distinto para cada literal. En los resultados se observa un cursor compartido con binds frente a 1.939 con literales. Además, con literales, el 86 % del tiempo se dedicó al análisis (`C03_diagnosticar.txt`, línea 13). Por tanto, bind consigue el menor tiempo de ejecución al facilitar la reutilización de cursores.
+
 2. ¿Por qué FORCE es un puente y no la solución? ¿Qué ve el DBA en V$SQL que lo delata (FORCE_MATCHING_SIGNATURE)?
+
+Q5
+FORCE es un parche porque Oracle sustituye automáticamente los valores literales por variables bind, aunque la aplicación sigue enviando las consultas con literales. Esto se observa en el texto SQL que guarda Oracle, donde aparece `:"SYS_B_0"` (`C03_observar.txt`, sección «El texto que ha guardado Oracle»).
+
+En la tanda con literales aparecen 1.897 `SQL_ID` distintos (`C03_diagnosticar.txt`, línea 21), mientras que con FORCE aparece un único `SQL_ID` con 5.000 ejecuciones. Esto hace que el problema de las múltiples versiones quede oculto para el DBA.
+
+Además, FORCE puede perjudicar al optimizador porque sustituye todos los literales, incluso los que le ayudan a conocer la selectividad de los datos. Por ejemplo, si un valor aparece muchas veces en una columna y otro aparece muy pocas, el optimizador podría dejar de distinguirlos y elegir un plan de ejecución poco adecuado. Este riesgo se indica en `C03_observar.txt`, línea 39. Por eso, la solución definitiva es modificar la aplicación para que utilice variables bind desde el propio código.
 
 ## Parte C · C04 · El informe que se desborda a TEMP
 1. Bloques de TEMP, tipo de pasada y tiempo del informe antes y después. ¿Qué hacía el disparador de logon?
+
+Q6
+En el modo LEGADO, la consulta tardó 3.000 ms, utilizó 5.456 bloques de TEMP y tenía configurada la política de área de trabajo `MANUAL`. El tipo de pasada fue `1 PASS` (`C04_observar.txt`, línea 12; `C04_diagnosticar.txt`, línea 13). Después del arreglo, con AUTO_COMPLETO, el tiempo bajó a 940 ms y no se utilizaron bloques de TEMP (`C04_observar.txt`, línea 13). Por tanto, la consulta pasó a ejecutarse unas 3,2 veces más rápido.
+
+El problema era un disparador que fijaba la política en `MANUAL` y establecía `sort_area_size` en 1 MB (`C04_diagnosticar.txt`, líneas 28 y 38). Sin embargo, la instancia permitía ordenar en memoria con la PGA automática, cuyo `global memory bound` era de 100 MB (`C04_diagnosticar.txt`, línea 50). Tras corregir el disparador y dejar que Oracle gestionara automáticamente la memoria, las pasadas aparecen como `OPTIMAL` (`C04_observar.txt`, tabla de pasadas).
+
 2. ¿Por qué el TOP 100 cabe en memoria y el informe completo no?
+
+Q7
+El TOP 100 tardó 130 ms, no utilizó bloques de TEMP y la operación fue `OPTIMAL` (`C04_observar.txt`, línea 14; `C04_validar.txt`, líneas 13 y 15). Además, necesitaba 0,0 MB de memoria óptima (`MB_OPTIMO`), frente a los 48 MB que necesitaba el informe completo (`C04_observar.txt`, tabla de pasadas; `C04_diagnosticar.txt`, línea 13).
+
+La diferencia está en la cantidad de filas que hay que mantener durante el ordenamiento. El informe completo debe ordenar 1.000.000 de filas, mientras que el TOP 100 puede conservar únicamente las 100 mejores encontradas hasta ese momento y descartar las demás. Por eso necesita mucha menos memoria y puede completar el ordenamiento en memoria sin recurrir a TEMP. Esto sigue la idea del caso de reducir los datos antes de ordenarlos (`C04_observar.txt`, «Lo que debes retener», punto 3).
 
 ## Parte D · C07 · EXPLAIN PLAN frente al plan real
 1. Copia el predicado que delata el problema en el plan real y explica de dónde sale.

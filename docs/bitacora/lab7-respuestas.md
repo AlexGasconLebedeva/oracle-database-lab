@@ -324,4 +324,8 @@ Esta consulta debería mostrar una entrada para `optimizer_index_cost_adj` cuand
 
 ## Parte H · Reflexión
 1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
+
+Q22
+El cambio que más mejora consiguió con menos riesgo fue restablecer `optimizer_index_cost_adj` en el INC-610. Antes, la consulta utilizaba `TABLE ACCESS FULL` y necesitaba 13.841 gets; después volvió a utilizar el índice y bajó a 106 gets. Esto supone aproximadamente 131 veces menos lecturas lógicas. El plan pasó del hash `2571571058` al `2982358210`.
+Considero que el riesgo fue relativamente bajo porque el cambio afectaba a un único parámetro de la PDB y podía revertirse restaurando su valor anterior, 4200, si los resultados no eran adecuados. Aun así, el cambio afectaba a todas las sesiones de la PDB y podía provocar que algunas consultas tuvieran que analizarse de nuevo. Elegí `ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH` en lugar de `SET ... = 100`, porque `RESET` elimina la configuración explícita del SPFILE y permite recuperar el valor predeterminado sin dejar un valor fijado. También descarté crear una línea base SPM para esa consulta, porque habría protegido un plan concreto, pero no habría corregido el parámetro que afectaba a las demás consultas.
 2. Un caso no evaluable (sin ★) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).

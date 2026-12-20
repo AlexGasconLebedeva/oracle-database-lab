@@ -151,3 +151,40 @@ awk '{print} index($0,"1. Lecturas por apertura del panel")==1{print ""; while((
 - **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los resultados de los casos C12, C13 y C14 de la Parte E y comprobar que mis respuestas explicaban correctamente las pruebas realizadas y sus resultados.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender cómo las estadísticas obsoletas afectaban al plan de ejecución en C12 y por qué era necesario recogerlas después de la carga de datos. En C13 comprendí cómo probar estadísticas pendientes antes de publicarlas, restaurar una versión anterior y bloquear o desbloquear estadísticas. En C14 aprendí a probar un índice invisible solo en mi sesión, comprobar la mejora en las lecturas y entender que el índice también genera coste de redo aunque sea invisible. Además, revisé las respuestas Q12 a Q17 y corregí las explicaciones, las cifras y las citas para que coincidieran con los archivos de evidencia.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T115420Z_C12_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115422Z_C12_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T115526Z_C12_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115600Z_C12_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115601Z_C12_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T115603Z_C12_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120016Z_C13_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120017Z_C13_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T120041Z_C13_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120112Z_C13_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120113Z_C13_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T120120Z_C13_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123528Z_C14_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123530Z_C14_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T123554Z_C14_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123651Z_C14_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123652Z_C14_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T123655Z_C14_observar.txt
+
+## Entrada 6
+- **Herramienta:** Claude (chat)
+- **Prompt (literal, copiado tal cual):**
+```
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ caso C17 provocar
+caso C17 entender
+(sigue la salida del terminal)
+
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ grep -c "^## " docs/bitacora/lab7-respuestas.md; grep -c "^Q1[89]$" docs/bitacora/lab7-respuestas.md
+awk '/^## Parte F · C17/{f=1;print NR": "$0;next} f&&/^## /{exit} f{print NR": "substr($0,1,70)}' docs/bitacora/lab7-respuestas.md
+(sigue la salida del terminal, con `caso C18 provocar` y `caso C18 entender`)
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+Recibí comandos `grep -n` para localizar información en los archivos de evidencia y comandos `awk` para insertar mis respuestas en la plantilla. Los comandos `caso C17 ...` y `caso C18 ...` proceden del kit del laboratorio y no los atribuyo a Claude. Ejecuté estos comandos:
+```bash
+grep -n -i -E "snap|_INI|_FIN|V2_|AWR" docs/bitacora/lab7/evidencia/casos/*C17_validar.txt docs/bitacora/lab7/evidencia/casos/*C17_observar.txt | cut -c1-170
+grep -n -E "INCUMPLE|V1_INI|V1_FIN|ANTES|^ +[0-9]+ +C17_V1|47|48" docs/bitacora/lab7/evidencia/casos/*C17_provocar.txt docs/bitacora/lab7/evidencia/casos/*C17_entender.txt
+grep -n -E "ON CPU|resmgr|Top SQL|Resource Manager|PL/SQL Execution|Total database time|average number|SQL Tuning|TO_NUMBER|TABLE ACCESS FULL|Lectura" docs/bitacora/lab7/evidencia/casos/*C17_diagnosticar.txt | cut -c1-170
+grep -n -E "NUMBER|VARCHAR2|TO_CHAR|Plan hash|access\(" docs/bitacora/lab7/evidencia/casos/*C17_solucionar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C17_validar.txt
+grep -n -E "^V[12]|^[1-5]\." docs/bitacora/lab7/evidencia/casos/*C17_observar.txt
+grep -n -E "4hyvggxmf6usw|0dbx7196jdajy +[0-9]|b881wb311grva|bxu1s25bf60rv|AWR:" docs/bitacora/lab7/evidencia/casos/*C17_diagnosticar.txt | cut -c1-150
+grep -n -E "LUNES|MARTES|línea base|Preferencia" docs/bitacora/lab7/evidencia/casos/*C18_provocar.txt
+grep -n -E "Plan hash|TABLE ACCESS|INDEX RANGE|^ESTADO|18:24|HISTOGRAM|Lectura" docs/bitacora/lab7/evidencia/casos/*C18_diagnosticar.txt
+grep -n -E "snapshots|Planes cargados|SQL_PLAN|CON_SPM|Plan hash|baseline" docs/bitacora/lab7/evidencia/casos/*C18_solucionar.txt | cut -c1-170
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C18_validar.txt
+grep -n -E "SQL_PLAN|TASK_|EVOLVE|Findings|failed|times worse|^[1-5]\." docs/bitacora/lab7/evidencia/casos/*C18_observar.txt | cut -c1-170
+awk '{print} index($0,"1. SLI y SLO; p95 antes")==1{print ""; while((getline l < "/tmp/q18.txt")>0) print l; print ""} index($0,"2. ¿Qué dijeron ASH, AWR y ADDM")==1{print ""; while((getline l < "/tmp/q19.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+awk '{print} index($0,"1. PLAN_HASH_VALUE y lecturas del lunes")==1{print ""; while((getline l < "/tmp/q20.txt")>0) print l; print ""} index($0,"2. ¿Qué hizo la evolución")==1{print ""; while((getline l < "/tmp/q21.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte F, casos C17 y C18 (preguntas 18 a 21)
+- **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los casos C17 y C18 de la Parte F, interpretar los resultados de rendimiento y comprobar que mis respuestas explicaban correctamente los diagnósticos y las soluciones aplicadas.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender cómo interpretar AWR, ASH y ADDM en C17, identificar el problema de conversión del parámetro `CODIGO_POSTAL` y comprender que el único cambio fue convertir el parámetro con `TO_CHAR(:cp)`. En C18 aprendí cómo funciona SQL Plan Management, cómo cargar una línea base desde AWR y por qué la evolución rechazó un plan nuevo que no ofrecía mejoras. Además, revisé las respuestas Q18 a Q21 y comprobé las cifras, las explicaciones de los planes de ejecución y las referencias a los archivos de evidencia.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T124322Z_C17_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T124323Z_C17_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T124800Z_C17_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T124901Z_C17_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T125105Z_C17_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T125107Z_C17_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182407Z_C18_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182408Z_C18_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T182434Z_C18_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182437Z_C18_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182439Z_C18_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182441Z_C18_observar.txt

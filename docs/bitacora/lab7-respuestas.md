@@ -142,11 +142,37 @@ La prueba se realiza en una sola sesión mediante `optimizer_use_invisible_index
 
 ## Parte F · C17 · INC-604 con AWR, ASH y ADDM
 1. SLI y SLO; p95 antes y después; instantáneas AWR que usaste.
+
+Q18
+Para evaluar el servicio utilicé las instantáneas AWR 47 y 48, correspondientes a las 12:41:18 y las 12:43:21 (`C17_provocar.txt`, líneas 7 y 12; `C17_entender.txt`, líneas 18-19). En V1 se registraron 3.750 llamadas, con un p50 de 63,9 ms y un p95 de 71,9 ms. El resultado incumplía el SLO, que exigía un p95 inferior a 20 ms (`C17_entender.txt`, línea 12).
+
+Como referencia, la línea base `ANTES` registraba 3.611 ejecuciones, 73,66 ms y 5.318 lecturas (`C17_provocar.txt`, línea 20). Después del cambio, V2 consiguió reducir el p95 a 0,51 ms, frente a los 71,9 ms de V1 (`C17_validar.txt`, línea 5). Por tanto, V2 pasó a cumplir el objetivo de latencia.
+
 2. ¿Qué dijeron ASH, AWR y ADDM, y qué no podían decirte? ¿Cuál fue el ÚNICO cambio?
+
+Q19
+ASH mostró que el SQL_ID `0dbx7196jdajy` acumulaba 233 muestras `ON CPU` y 34 muestras esperando por `resmgr:cpu quantum` (`C17_diagnosticar.txt`, líneas 14 y 16). Esto indicaba que la consulta consumía CPU y también sufría esperas para obtener tiempo de procesador. ADDM registró 325 segundos de `DB time` y 2,62 sesiones activas de media (`C17_diagnosticar.txt`, líneas 42-43). Entre sus hallazgos señaló el SQL principal, con un 96 %, el CPU Throttling, con un 24 %, y el código PL/SQL, también con un 24 % (`C17_diagnosticar.txt`, líneas 45-47). Además, recomendó ejecutar SQL Tuning Advisor sobre `0dbx7196jdajy` (`C17_diagnosticar.txt`, líneas 50-53).
+
+AWR permitió situar el problema en el intervalo entre las instantáneas 47 y 48 (`C17_diagnosticar.txt`, línea 23). Identificó el bloque PL/SQL `4hyvggxmf6usw`, con 3 ejecuciones y 317,1 segundos, y la consulta `0dbx7196jdajy`, con 3.611 ejecuciones, 266 segundos y 5.318 lecturas por ejecución (`C17_diagnosticar.txt`, líneas 33-34). También registró el `INSERT` en `APP_LOG` y la propia ejecución de ADDM (`C17_diagnosticar.txt`, líneas 35-36). Sin embargo, ASH, AWR y ADDM mostraban dónde se concentraba la actividad y el coste, pero por sí solos no explicaban la causa exacta del problema ni demostraban qué cambio lo corregiría.
+
+Al revisar el plan real, encontré un `TABLE ACCESS FULL` y el predicado `filter(TO_NUMBER("CODIGO_POSTAL")=:B1)` (`C17_diagnosticar.txt`, líneas 88 y 94). La causa era que en V1 el parámetro `P_CP` era `NUMBER`, mientras que en V2 era `VARCHAR2` (`C17_solucionar.txt`, líneas 17-18). El único cambio del despliegue fue llamar a `buscar_cp_v2(TO_CHAR(:cp))` (`C17_solucionar.txt`, línea 53). Así se evitó convertir la columna y V2 pudo utilizar el acceso por índice, con el plan hash `2982358210` y el predicado `access("CODIGO_POSTAL"=:B1)` (`C17_solucionar.txt`, líneas 35 y 49). La validación confirmó la mejora en latencia, capacidad y lecturas (`C17_validar.txt`, líneas 5-9).
 
 ## Parte F · C18 · SQL Plan Management
 1. PLAN_HASH_VALUE y lecturas del lunes, del martes y con la línea base.
+
+Q20
+El lunes, la consulta utilizó el plan hash `1767728868`, con 189 lecturas y un tiempo de 5,5 ms (`C18_provocar.txt`, línea 5). El martes cambió al plan hash `2571571058`, que realizó 5.227 lecturas y tardó 20,8 ms (`C18_provocar.txt`, línea 11). Al revisar el plan del martes, comprobé que hacía un `TABLE ACCESS FULL` y estimaba 250.000 filas (`C18_diagnosticar.txt`, líneas 22 y 29). En cambio, el plan del lunes utilizaba un `INDEX RANGE SCAN` sobre `IX_T6_PED_ESTADO` (`C18_diagnosticar.txt`, líneas 47, 54 y 55).
+
+Para recuperar el plan anterior, utilicé una línea base de SPM. Con ella, la consulta volvió al plan hash `1767728868` y realizó 191 lecturas, con un tiempo de 10,4 ms (`C18_solucionar.txt`, línea 44). La validación confirmó la reducción de 5.227 a 191 lecturas (`C18_validar.txt`, línea 15). Aunque el tiempo fue algo distinto al del lunes, las lecturas fueron prácticamente iguales, por lo que se recuperó el mismo plan.
+
 2. ¿Qué hizo la evolución con el plan nuevo y por qué? ¿Qué queda pendiente para que no vuelva a pasar?
+
+Q21
+Cargué desde AWR el plan que se había utilizado el lunes, correspondiente a las instantáneas 52 y 53, y lo incorporé como línea base de SQL Plan Management (`C18_solucionar.txt`, líneas 28-29). La línea base `SQL_PLAN_0a27u7nan424ba00b9863` quedó aceptada y su origen fue `MANUAL-LOAD-FROM-AWR` (`C18_solucionar.txt`, línea 37). Comprobé que el informe utilizaba esa línea base para la sentencia (`C18_solucionar.txt`, línea 76).
+
+Después, la evolución de SPM comparó el plan aceptado con un plan nuevo capturado automáticamente (`AUTO-CAPTURE`). El plan nuevo quedó como no aceptado, mientras que el plan anterior seguía aceptado (`C18_observar.txt`, líneas 13-14). La tarea `TASK_263`, de tipo `SPM EVOLVE`, realizó la comparación (`C18_observar.txt`, líneas 27 y 30). El resultado fue que el plan nuevo no superó el criterio de beneficio: su rendimiento fue 0,12962 veces el de la línea base, por lo que siguió sin aceptarse (`C18_observar.txt`, líneas 57-58 y 67-68).
+
+Esto demuestra que SPM protege el plan que ya se ha probado y evita aceptar automáticamente uno nuevo que no ofrece una mejora (`C18_observar.txt`, línea 73). Sin embargo, queda pendiente corregir la causa del cambio de plan: las estadísticas de `ESTADO` se recogieron sin histograma (`HISTOGRAM = NONE`) porque la preferencia `METHOD_OPT` de `PEDIDO` era `FOR ALL COLUMNS SIZE 1` (`C18_provocar.txt`, línea 8; `C18_diagnosticar.txt`, líneas 66 y 68). El DBA debe revisar y corregir las estadísticas para evitar que vuelva a producirse el problema (`C18_observar.txt`, línea 76). Además, la sentencia debe analizarse con la cuenta de la aplicación, `T6_APP`, y no con `SYS`, ya que la evolución con `SYS` falla con `ORA-16963` (`C18_observar.txt`, línea 75).
 
 ## Parte G · Incidente 1 · INC-6NN
 - **Síntoma (con números):**

@@ -1,0 +1,2 @@
+== EVIDENCIA alumno=E006 hora=2026-12-20T18:46:02Z origen=t6/sesiones
+== EVIDENCIA contenedor=8347a91ae54c dbid=1518998245 arranque=2026-12-20T10:16:23 scn=4799118

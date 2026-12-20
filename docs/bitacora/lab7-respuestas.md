@@ -174,29 +174,153 @@ Después, la evolución de SPM comparó el plan aceptado con un plan nuevo captu
 
 Esto demuestra que SPM protege el plan que ya se ha probado y evita aceptar automáticamente uno nuevo que no ofrece una mejora (`C18_observar.txt`, línea 73). Sin embargo, queda pendiente corregir la causa del cambio de plan: las estadísticas de `ESTADO` se recogieron sin histograma (`HISTOGRAM = NONE`) porque la preferencia `METHOD_OPT` de `PEDIDO` era `FOR ALL COLUMNS SIZE 1` (`C18_provocar.txt`, línea 8; `C18_diagnosticar.txt`, líneas 66 y 68). El DBA debe revisar y corregir las estadísticas para evitar que vuelva a producirse el problema (`C18_observar.txt`, línea 76). Además, la sentencia debe analizarse con la cuenta de la aplicación, `T6_APP`, y no con `SYS`, ya que la evolución con `SYS` falla con `ORA-16963` (`C18_observar.txt`, línea 75).
 
-## Parte G · Incidente 1 · INC-6NN
+## Parte G · Incidente 1 · INC-605
 - **Síntoma (con números):**
+
+El ticket indicaba que el informe tardaba aproximadamente un segundo. Sin embargo, la medición disponible antes del arreglo fue de 74,6 ms. Por tanto, el problema que pude medir claramente fue el coste de ejecución: 165.560 gets por ejecución.
+
+Al revisar las estadísticas de `CESTA`, encontré `NUM_ROWS = 100` e `INSERTS = 156000`. La tabla había recibido 156.000 inserciones, un cambio del 156.000 % respecto a las 100 filas registradas, muy por encima del umbral de obsolescencia del 10 %. El optimizador estimaba 100 filas (`E-Rows`), mientras que la consulta devolvía unas 156.100 reales.
+
 - **Playbook y pasos seguidos (herramientas y vistas):**
+
+Primero ejecuté `incidente INC-605 romper` para provocar la avería y después `incidente INC-605 pistas` para consultar las indicaciones del caso. Ejecuté el informe desde la terminal 2 para obtener su `SQL_ID`, ya que inicialmente `t6 top 5 elapsed CESTA` no lo mostraba.
+
+Después utilicé `t6 estad CESTA`, `t6 top 5 elapsed CESTA` y `t6 plan 5mwy25d0hcnu2` para revisar las estadísticas, las consultas más costosas y el plan de ejecución. Me fijé especialmente en `NUM_ROWS`, `INSERTS`, `STALE` y `LOCKED`, para comprobar el desfase entre las filas registradas y las inserciones, y si las estadísticas estaban obsoletas y bloqueadas.
+
 - **Causa raíz:**
+
+La carga de 156.000 filas hizo que las estadísticas de `CESTA` quedaran desactualizadas: seguían indicando `NUM_ROWS = 100`, aunque la consulta devolvía unas 156.100 filas. Por esa estimación tan baja, Oracle eligió `NESTED LOOPS`, recorriendo `CESTA` y realizando búsquedas por índice en `PEDIDO` para cada fila. Esto provocaba 165.560 gets por ejecución.
+
+Además, las estadísticas estaban bloqueadas. La tarea automática de recopilación se salta las tablas con estadísticas bloqueadas, por lo que no podía actualizarlas y el optimizador continuaba trabajando con información antigua.
+
 - **Arreglo aplicado (órdenes exactas) y por qué ese:**
+
+Elegí desbloquear las estadísticas y recogerlas normalmente, en lugar de utilizar `force => TRUE`. Así se actualizan para corregir el problema actual y quedan desbloqueadas para que las futuras recopilaciones automáticas puedan mantenerlas al día después de nuevas cargas.
+
+Primero entré en la PDB `FREEPDB1` y después ejecuté estas órdenes:
+
+```sql
+ALTER SESSION SET CONTAINER = FREEPDB1;
+
+EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6','CESTA');
+
+EXEC DBMS_STATS.GATHER_TABLE_STATS(ownname=>'T6', tabname=>'CESTA', estimate_percent=>DBMS_STATS.AUTO_SAMPLE_SIZE, method_opt=>'FOR ALL COLUMNS SIZE AUTO', cascade=>TRUE);
+```
+
+No elegí `force => TRUE` porque permite recoger las estadísticas aunque estén bloqueadas, pero no elimina el bloqueo. En este caso preferí desbloquearlas y dejarlas disponibles para las recopilaciones automáticas posteriores.
+
 - **Verificación (archivo de evidencia con todo OK):**
+
+Comprobé el resultado con el verificador `docs/bitacora/lab7/evidencia/incidentes/20261220T183938Z_INC-605_verificar.txt`, que mostró las tres comprobaciones `OK`. También contrasté los resultados con las salidas de `t6 top 5 elapsed CESTA` y `t6 plan 5mwy25d0hcnu2`.
+
+Los gets bajaron de 165.560 a 5.726 por ejecución, y el plan cambió del hash `470663276` al `135156276`. Esto confirma que la recopilación de estadísticas permitió al optimizador elegir un plan mucho más eficiente. El verificador también mostró un mensaje `INFO` relacionado con el bloqueo; la tabla quedó desbloqueada a propósito para permitir que la tarea automática pueda mantener sus estadísticas actualizadas.
+
 - **Prevención (qué evitaría que se repita):**
 
-## Parte G · Incidente 2 · INC-6NN
+Mi política será dejar las estadísticas desbloqueadas para que la tarea automática pueda mantenerlas actualizadas después de futuras cargas. Solo las bloquearía temporalmente si necesitara proteger un plan o mantener estables las estadísticas durante un proceso controlado.
+
+Si en algún caso decido bloquearlas, después de cada carga tendré que revisar si han quedado obsoletas y recogerlas manualmente. No debo dejar una tabla con estadísticas bloqueadas y antiguas, porque la tarea automática se las saltará y el optimizador podría seguir eligiendo planes ineficientes.
+
+
+## Parte G · Incidente 2 · INC-609
 - **Síntoma (con números):**
+
+El informe de `PEDIDO` tardaba 8.312 ms y utilizaba TEMP durante su ejecución: aparecían valores de 30 MB y 3 MB en `Used-Tmp`. Esto ocurría a pesar de que la instancia tenía una PGA de 512 MB. La diferencia entre la memoria disponible en la instancia y los tamaños fijados para las áreas de trabajo (160 KB para ordenación y 320 KB para hash) apuntaba a una configuración incorrecta de las sesiones.
+
 - **Playbook y pasos seguidos (herramientas y vistas):**
+
+Primero ejecuté `romper` para provocar el incidente y después consulté `pistas` para conocer las comprobaciones necesarias. Ejecuté `t6 memoria`, cuyo resultado indicaba un acierto del 100 % con 512 MB de PGA, por lo que no parecía faltar memoria en la instancia. Después consulté `t6 plan` y observé que el informe utilizaba 30 MB y 3 MB de TEMP (`Used-Tmp`).
+
+A continuación revisé `V$PARAMETER` desde la sesión de `T6_APP`. Encontré `workarea_size_policy = MANUAL`, `sort_area_size = 163840` y `hash_area_size = 327680`. Estos valores me llevaron a buscar el disparador que aplicaba esa configuración al iniciar sesión.
+
 - **Causa raíz:**
+
+La causa era el disparador `T6.TRG_SESION_APLICACION`, de tipo `SCHEMA`, con `TABLE_OWNER = T6_APP`. Por tanto, solo afectaba a las sesiones de esa cuenta, no a las de los demás usuarios. El disparador se ejecutaba después del inicio de sesión y aplicaba tres cambios mediante `ALTER SESSION`: establecía `workarea_size_policy = MANUAL`, `sort_area_size = 160 * 1024` (163840 bytes) y `hash_area_size = 160 * 2048` (327680 bytes). El código conservaba un comentario de 2019.
+
+Al forzar la política `MANUAL`, Oracle dejaba de gestionar automáticamente las áreas de trabajo de esas sesiones y pasaban a mandar los tamaños fijados por `sort_area_size` y `hash_area_size`. Por eso las operaciones podían desbordarse a TEMP aunque la instancia tuviera 512 MB de PGA. Subir `pga_aggregate_target` no habría solucionado la causa: el asesor ya indicaba un acierto del 100 % y el problema estaba en la política manual impuesta por el disparador, no en la falta de PGA global.
+
 - **Arreglo aplicado (órdenes exactas) y por qué ese:**
+
+Elegí deshabilitar el disparador, porque eliminaba la causa para las nuevas sesiones de `T6_APP` sin cambiar la configuración global de memoria ni borrar el código del disparador.
+
+Ejecuté en la base de datos:
+
+```sql
+ALTER TRIGGER t6.trg_sesion_aplicacion DISABLE;
+```
+
+La orden devolvió `Trigger altered.` con el prompt de las 18:52:16 y comprobé que aparecía como `DISABLED` con el prompt de las 18:52:24. Las horas corresponden al reloj del contenedor (18:52 allí equivale a 19:52 en Madrid).
+
 - **Verificación (archivo de evidencia con todo OK):**
+
+El archivo `docs/bitacora/lab7/evidencia/incidentes/20261220T185250Z_INC-609_verificar.txt` contiene la comprobación `OK` de que una sesión nueva de `T6_APP` trabaja con `AUTO`. El verificador también indica «una pasada: 0, varias: 0», por lo que no detecta desbordamientos a TEMP.
+
+A las 18:52:29 consulté también los parámetros desde una sesión de `SYS`, donde aparecían `AUTO`, 131072 y 65536. Estos valores sirven como comparación de una sesión sin el disparador, pero no los utilizo como prueba de los parámetros de `T6_APP`: esa comprobación la aporta el `OK` del verificador.
+
+No medí de nuevo el tiempo ni el uso de TEMP con el informe después del arreglo. Por tanto, no afirmo una mejora concreta en milisegundos. Los valores de 8.312 ms, 30 MB y 3 MB corresponden a la situación anterior al cambio.
+
 - **Prevención (qué evitaría que se repita):**
 
-## Parte G · Incidente 3 · INC-6NN
+La prevención consiste en no mantener disparadores de inicio de sesión que impongan políticas de memoria manuales a las sesiones de la aplicación sin una necesidad justificada. También conviene comprobar los parámetros efectivos desde una sesión nueva del usuario afectado, porque los cambios realizados por un disparador al iniciar sesión no se revierten al deshabilitarlo en una sesión que ya estaba abierta.
+
+Este incidente muestra que aumentar la PGA de la instancia no soluciona una configuración incorrecta aplicada a nivel de sesión. La comprobación debe hacerse con una sesión nueva de `T6_APP` y con el informe real, diferenciando siempre las mediciones anteriores de las verificaciones posteriores al arreglo.
+
+
+## Parte G · Incidente 3 · INC-610
 - **Síntoma (con números):**
+
+Varias pantallas de la aplicación empezaron a responder lentamente al mismo tiempo. En la consulta de `PEDIDO`, el plan actual hacía un `TABLE ACCESS FULL` con 13.841 gets y tardaba 327,5 ms para devolver una fila. En cambio, el plan que aparece en AWR en los snapshots 47, 49 y 50 utilizaba un índice y necesitaba aproximadamente 96 gets y 0,3 ms por ejecución. Esto supone unas 144 veces más lecturas lógicas. La diferencia de tiempo también es grande, aunque no es una comparación exacta: los 0,3 ms son una media de unas 32.000 ejecuciones y los 327,5 ms corresponden a una ejecución analizada.
+
 - **Playbook y pasos seguidos (herramientas y vistas):**
+
+Primero ejecuté `romper` para provocar el incidente y después consulté `pistas` para conocer las comprobaciones necesarias. Ejecuté `t6 salud`, que mostró un AAS cercano a cero y permitió descartar una carga general elevada como explicación de la lentitud.
+
+Después consulté los parámetros. Mi primera búsqueda filtraba por `ISDEFAULT = 'FALSE'`, pero no encontró `optimizer_index_cost_adj`. Al consultarlo directamente por nombre vi que tenía el valor `4200`, aunque `ISDEFAULT` aparecía como `TRUE` y `ISMODIFIED` como `MODIFIED`. Por eso fue necesario buscarlo por nombre y revisar ambos campos. A continuación utilicé `t6 top` para localizar la consulta más costosa y `t6 plan` para examinar su plan de ejecución y sus lecturas.
+
 - **Causa raíz:**
+
+La causa era `optimizer_index_cost_adj = 4200` en la PDB. Este parámetro hace que el optimizador estime los accesos por índice como mucho más caros que con el valor predeterminado de 100; en este caso, los considera 42 veces más caros. Por ello descartaba el índice y elegía un `TABLE ACCESS FULL` sobre `PEDIDO`, aumentando mucho las lecturas lógicas.
+
+Al ser un parámetro de la PDB, no afectaba únicamente a una consulta o pantalla, sino a todas las consultas de esa PDB cuyo plan dependía de la elección entre índices y accesos completos. Eso explica que varias pantallas se ralentizaran a la vez.
+
 - **Arreglo aplicado (órdenes exactas) y por qué ese:**
+
+Restablecí el parámetro con esta orden:
+
+```sql
+ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+```
+
+La orden devolvió `System altered.` a las 19:01:10, según el reloj del contenedor (20:01:10 en Madrid). Elegí `RESET` en lugar de `SET optimizer_index_cost_adj = 100` porque no quería dejar guardado un valor explícito que coincidiera con el predeterminado. `RESET` elimina la configuración explícita del SPFILE de la PDB y permite que se aplique el valor predeterminado. Utilicé `SCOPE=BOTH` para aplicar el cambio en memoria y en el archivo de parámetros.
+
 - **Verificación (archivo de evidencia con todo OK):**
+
+El archivo `docs/bitacora/lab7/evidencia/incidentes/20261220T190132Z_INC-610_verificar.txt` contiene cuatro comprobaciones `OK`. La verificación se realizó a las 19:01:32, según el reloj del contenedor, después de provocar el incidente a las 18:54.
+
+También comprobé los parámetros directamente:
+
+- En `V$SYSTEM_PARAMETER`, el valor era `100` y `ISMODIFIED = FALSE`.
+- En `V$SPPARAMETER`, `ISSPECIFIED = FALSE` para `CON_ID = 3`, correspondiente a la PDB. Esto confirma que el parámetro ya no estaba guardado explícitamente.
+
+Al revisar el plan encontré dos hijos en memoria compartida. El hijo 0 tenía el plan malo, hash `2571571058`, con `TABLE ACCESS FULL`: era el plan que había elegido el optimizador con el parámetro alterado. El hijo 1 tenía el plan bueno, hash `2982358210`, con `INDEX RANGE SCAN` sobre `IX_T6_PED_CP` y `TABLE ACCESS BY INDEX ROWID BATCHED`. Este último coincide con el plan que AWR mostraba en los snapshots 47, 49 y 50.
+
+Con el plan bueno, el coste bajó de 1453 a 94 y las lecturas, de 13.841 a 106 gets. La ejecución nueva tardó 3,3 ms. No comparo directamente ese tiempo con los 0,3 ms de AWR porque el primero corresponde a una ejecución y el segundo es una media de unas 32.000. La comparación de gets sí muestra claramente la recuperación del acceso por índice.
+
 - **Prevención (qué evitaría que se repita):**
+
+Para evitar que vuelva a ocurrir, cualquier cambio de parámetros de optimización debería quedar documentado, justificado y aprobado, indicando el motivo, el alcance, el valor anterior, el nuevo valor y cómo se va a validar. También conviene revisar periódicamente los parámetros no predeterminados de cada PDB y compararlos con una configuración de referencia.
+
+Como comprobación preventiva, se podría consultar `V$SPPARAMETER` para localizar parámetros guardados explícitamente en la PDB:
+
+```sql
+SELECT name, value, isspecified, con_id
+FROM v$spparameter
+WHERE con_id = 3
+  AND isspecified = 'TRUE'
+ORDER BY name;
+```
+
+Esta consulta debería mostrar una entrada para `optimizer_index_cost_adj` cuando está guardado explícitamente, porque el verificador utiliza esa misma vista para comprobarlo. No ejecuté esta consulta antes del arreglo, así que la propongo como medida de prevención, no como una comprobación que haya realizado durante el incidente.
 
 ## Parte H · Reflexión
 1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.

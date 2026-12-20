@@ -188,3 +188,54 @@ awk '{print} index($0,"1. PLAN_HASH_VALUE y lecturas del lunes")==1{print ""; wh
 - **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los casos C17 y C18 de la Parte F, interpretar los resultados de rendimiento y comprobar que mis respuestas explicaban correctamente los diagnósticos y las soluciones aplicadas.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender cómo interpretar AWR, ASH y ADDM en C17, identificar el problema de conversión del parámetro `CODIGO_POSTAL` y comprender que el único cambio fue convertir el parámetro con `TO_CHAR(:cp)`. En C18 aprendí cómo funciona SQL Plan Management, cómo cargar una línea base desde AWR y por qué la evolución rechazó un plan nuevo que no ofrecía mejoras. Además, revisé las respuestas Q18 a Q21 y comprobé las cifras, las explicaciones de los planes de ejecución y las referencias a los archivos de evidencia.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T124322Z_C17_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T124323Z_C17_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T124800Z_C17_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T124901Z_C17_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T125105Z_C17_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T125107Z_C17_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182407Z_C18_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182408Z_C18_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T182434Z_C18_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182437Z_C18_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182439Z_C18_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T182441Z_C18_observar.txt
+
+## Entrada 7
+- **Herramienta:** Claude (chat)
+- **Prompt (literal, copiado tal cual):**
+```
+Terminal 2 que es?
+como salgo de la terminal 2
+cual es el sql id?
+como entro a freedpb1
+Cual es el t6 plan
+cual es el user y la contaseña?
+Como abro el freedp1, ponme todo
+Ponme el texto con los cambio corregidos
+Ya he escrito el nano, ahora que
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** Órdenes de `incidente` y `t6`, consultas SQL y llamadas a DBMS_STATS de la Parte G. Los arreglos los planteé yo (el `ALTER SYSTEM RESET` del INC-610 y el bloque `BEGIN…END` del INC-605); Claude me pasó la misma orden del INC-605 en dos líneas `EXEC` y la sintaxis del `ALTER TRIGGER … DISABLE` del INC-609.
+```bash
+incidente --mios
+incidente INC-605 romper
+incidente INC-605 pistas
+t6 estad CESTA
+t6 top 5 elapsed CESTA
+t6 plan 5mwy25d0hcnu2
+incidente INC-605 verificar
+incidente INC-609 romper
+incidente INC-609 pistas
+t6 memoria
+t6 plan 6t4xjn69nmtf3
+incidente INC-609 verificar
+incidente INC-610 romper
+incidente INC-610 pistas
+t6 salud
+t6 top 5 elapsed t6_cp_v2
+t6 plan 53mx77snb43uw
+incidente INC-610 verificar
+-- en sqlplus, dentro de FREEPDB1:
+SELECT name, value FROM v$parameter WHERE name IN ('workarea_size_policy','sort_area_size','hash_area_size');
+SELECT owner, trigger_name, triggering_event, status FROM dba_triggers WHERE triggering_event LIKE 'LOGON%';
+SELECT owner, trigger_name, trigger_body FROM dba_triggers WHERE triggering_event LIKE 'LOGON%';
+SELECT trigger_name, base_object_type, table_owner FROM dba_triggers WHERE trigger_name = 'TRG_SESION_APLICACION';
+SELECT name, value, isdefault, ismodified, ispdb_modifiable FROM v$system_parameter WHERE name LIKE 'optimizer%' ORDER BY name;
+SELECT name, isspecified, con_id FROM v$spparameter WHERE name = 'optimizer_index_cost_adj';
+EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6','CESTA');
+EXEC DBMS_STATS.GATHER_TABLE_STATS(ownname=>'T6', tabname=>'CESTA', estimate_percent=>DBMS_STATS.AUTO_SAMPLE_SIZE, method_opt=>'FOR ALL COLUMNS SIZE AUTO', cascade=>TRUE);
+EXEC t6.app.buscar_cp_v2('30001')
+ALTER TRIGGER t6.trg_sesion_aplicacion DISABLE;
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte G, incidentes INC-605, INC-609 e INC-610
+- **Propósito (para qué lo necesitaba):** Utilicé Claude para seguir las indicaciones del playbook de la Parte G, entender las salidas de los comandos `t6`, localizar las consultas necesarias para revisar parámetros y disparadores de Oracle y comprobar que mis explicaciones de los incidentes coincidían con los datos de las evidencias. Le pedí a Claude que me escribiera el texto con los cambios corregidos, pero no lo redactó: se negó y me explicó qué aspectos tenía que modificar, como las horas, los pasos, la causa del ticket y el reloj utilizado. Finalmente, fui yo quien redactó las correcciones del INC-609 directamente en `nano`.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Los comandos `t6 estad` y `t6 plan` permiten consultar las estadísticas de una tabla y revisar cómo se ejecuta una consulta. Las consultas a `V$PARAMETER` y `V$SYSTEM_PARAMETER` muestran los valores de configuración de la sesión o de la instancia, para comprobar, por ejemplo, la política de memoria y los tamaños de las áreas de trabajo.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/herramientas/20261220T183010Z_t6-estad.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183011Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183105Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183334Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183348Z_t6-plan.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183636Z_t6-estad.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183834Z_t6-estad.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183835Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183919Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183931Z_t6-plan.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T183936Z_t6-estad.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184328Z_t6-memoria.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184329Z_t6-sesiones.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184357Z_t6-memoria.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184358Z_t6-sesiones.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184601Z_t6-memoria.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184602Z_t6-sesiones.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184602Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184629Z_t6-sesiones.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T184630Z_t6-plan.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T185529Z_t6-salud.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T185852Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T185908Z_t6-top.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T185927Z_t6-plan.txt, docs/bitacora/lab7/evidencia/herramientas/20261220T190131Z_t6-plan.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T182943Z_INC-605_romper.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T183938Z_INC-605_verificar.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T184253Z_INC-609_romper.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T185250Z_INC-609_verificar.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T185457Z_INC-610_romper.txt, docs/bitacora/lab7/evidencia/incidentes/20261220T190132Z_INC-610_verificar.txt

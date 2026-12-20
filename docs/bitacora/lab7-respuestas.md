@@ -61,11 +61,35 @@ La diferencia está en la cantidad de filas que hay que mantener durante el orde
 
 ## Parte D · C07 · EXPLAIN PLAN frente al plan real
 1. Copia el predicado que delata el problema en el plan real y explica de dónde sale.
+
+Q8
+En la versión V1, la consulta realizó 5.227 lecturas y tardó 64,92 ms. El plan real tenía el hash `2571571058` y utilizaba `TABLE ACCESS FULL`, es decir, recorría la tabla completa en lugar de aprovechar el índice (`C07_diagnosticar.txt`, líneas 13 y 33).
+
+El problema estaba en la conversión del tipo de dato. La variable que recibía el valor era de tipo `NUMBER` (`C07_diagnosticar.txt`, línea 39), mientras que `CODIGO_POSTAL` se utiliza como texto. Como los tipos no coincidían, Oracle convirtió la columna con `TO_NUMBER` en vez de convertir el valor recibido al tipo de la columna. Esto se ve en el predicado `filter(TO_NUMBER("CODIGO_POSTAL")=:B1)` (`C07_diagnosticar.txt`, línea 44). Al aplicar una función sobre la columna, Oracle no pudo utilizar directamente el índice y terminó realizando un recorrido completo de la tabla.
+
 2. Lecturas y p95 de V1 y V2. ¿Por qué EXPLAIN PLAN no lo vio?
+
+Q9
+En la versión V2, la consulta pasó a utilizar el índice. Las lecturas bajaron de 5.227 a 95 y el p95 mejoró de 62,1 ms a 3 ms (`C07_validar.txt`, líneas 12-14). El plan real tenía el hash `2982358210` y utilizaba el predicado de acceso `access("CODIGO_POSTAL"=:B1)`, sin convertir la columna (`C07_solucionar.txt`, líneas 24 y 38).
+
+`EXPLAIN PLAN` no detectó el problema de V1 porque no ejecuta la consulta ni conoce el tipo real de la variable; en este caso, la trata como texto (`C07_entender.txt`, línea 42). Por eso su predicción no siempre refleja lo que ocurre al ejecutar la consulta. Para comprobarlo hay que consultar el cursor ejecutado con `DISPLAY_CURSOR`, que muestra el plan real (`C07_observar.txt`, línea 53).
+
+En este caso, `EXPLAIN PLAN` predijo el mismo hash de plan que se obtuvo en V2, `2982358210`, con el predicado `access("CODIGO_POSTAL"=:CP)` (`C07_entender.txt`, líneas 24 y 38). Esto confirma que la predicción correspondía al plan correcto de V2, pero no revelaba el problema de tipos que aparecía en la ejecución de V1. Al corregir el tipo del parámetro, Oracle pudo utilizar el índice y reducir las lecturas y el tiempo de respuesta.
 
 ## Parte D · C08 · E-Rows frente a A-Rows
 1. Estimación y filas reales antes y después del grupo de columnas. ¿En qué línea del plan se separan por primera vez?
+
+Q10
+Antes de aplicar la corrección, la estimación de filas (`E-Rows`) se desviaba de las filas reales (`A-Rows`). La primera diferencia importante aparecía en la línea 3, donde Oracle estimaba 3 filas, pero se obtenían 56. En la línea 4 estimaba 50 y también se obtenían 56 (`C08_diagnosticar.txt`, líneas 27-28). El plan tenía el hash `2405883318` (`C08_diagnosticar.txt`, línea 19).
+
+Después de crear el grupo de columnas, en la línea 3 la estimación pasó a ser de 50 filas, frente a las 56 reales (`C08_solucionar.txt`, línea 42). En las líneas 1 y 2 las estimaciones fueron de 496 y 500 filas, frente a 599 reales (`C08_solucionar.txt`, líneas 40-41). El hash del plan no cambió (`C08_solucionar.txt`, línea 34). Por tanto, la mejora consistió en corregir las estimaciones del optimizador, no en cambiar el plan de ejecución.
+
 2. ¿Por qué el optimizador multiplicaba mal las dos selectividades?
+
+Q11
+El problema estaba en que Oracle estimaba la selectividad de `CIUDAD` y `COMUNIDAD` como si fueran columnas independientes. Sin embargo, están relacionadas: cada ciudad pertenece a una sola comunidad. En los datos, `MAX_COMUNIDADES_POR_CIUDAD` es 1 (`C08_entender.txt`, líneas 17-19), pero la estimación independiente calcula aproximadamente 2,9 clientes cuando en realidad hay 56 (`C08_entender.txt`, líneas 11-13 y 32-34). Esto ocurre porque el optimizador multiplica las selectividades de ambas columnas sin tener en cuenta su relación y acaba subestimando las filas.
+
+Para corregirlo, creé un grupo de estadísticas extendidas con `DBMS_STATS.CREATE_EXTENDED_STATS`, incluyendo las columnas `CIUDAD` y `COMUNIDAD` (`C08_solucionar.txt`). Así el optimizador puede considerar sus combinaciones en lugar de tratarlas como independientes. La validación muestra que la estimación pasó de 3 a 50 filas (`C08_validar.txt`, líneas 12-14). El grupo utiliza una extensión para `("CIUDAD","COMUNIDAD")` con `NUM_DISTINCT` de 2.000 (`C08_observar.txt`, líneas 12 y 18), basada en una columna virtual oculta que cuenta las combinaciones (`C08_observar.txt`, línea 25).
 
 ## Parte E · C12 · Estadísticas obsoletas
 1. Filas según las estadísticas y reales; método de unión y lecturas antes y después.

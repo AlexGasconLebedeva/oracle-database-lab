@@ -76,3 +76,36 @@ awk '{print} NR==48{print ""; while((getline l < "/tmp/q6.txt")>0) print l; prin
 - **Propósito (para qué lo necesitaba):** Utilicé Claude para interpretar los resultados de C03 y C04 y revisar las respuestas Q4 a Q7.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió comparar los resultados de literales, FORCE y variables bind en C03, y comprender el uso de memoria y TEMP en C04. También revisé las explicaciones y corregí conceptos técnicos, como la diferencia entre la política `MANUAL` y el tipo de pasada `1 PASS`.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T111339Z_C03_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T111340Z_C03_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T111439Z_C03_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T111511Z_C03_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T111512Z_C03_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T111540Z_C03_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T112224Z_C04_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T112225Z_C04_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T112253Z_C04_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T112340Z_C04_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T112341Z_C04_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T112343Z_C04_observar.txt
+
+## Entrada 4
+- **Herramienta:** Claude (chat)
+- **Prompt (literal, copiado tal cual):**
+```
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ awk '/^## Parte D/{f=1;print NR": "$0;next} f&&/^## /{exit} f{print NR": "$0}' docs/bitacora/lab7-respuestas.md
+(sigue la salida del terminal, con `caso C07 provocar` y `caso C07 entender`)
+
+alexgascon@Misha:~/oracle-database-lab(perf/13-optimizacion)
+$ caso C08 provocar
+caso C08 entender
+(sigue la salida del terminal)
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+Recibí comandos `grep -n` para localizar información en los archivos de evidencia y comandos `awk` para insertar mis respuestas en la plantilla. Los comandos `caso C07 ...` y `caso C08 ...` proceden del kit del laboratorio y no los atribuyo a Claude. Ejecuté estos comandos:
+```bash
+grep -n -E "TO_NUMBER|TABLE ACCESS FULL|NUMBER\)|GETS_EJEC|0dbx7196jdajy" docs/bitacora/lab7/evidencia/casos/*C07_diagnosticar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C07_validar.txt
+grep -n -E "access\(|filter\(|Plan hash" docs/bitacora/lab7/evidencia/casos/*C07_solucionar.txt docs/bitacora/lab7/evidencia/casos/*C07_entender.txt
+grep -n -E "no ejecuta|TIPO de la variable|EXPLAIN PLAN predice" docs/bitacora/lab7/evidencia/casos/*C07_entender.txt docs/bitacora/lab7/evidencia/casos/*C07_observar.txt
+grep -n -E "E-Rows|CLIENTE  |INDEX RANGE SCAN|filter\(|access\(|Plan hash|ac0qt2316arau" docs/bitacora/lab7/evidencia/casos/*C08_diagnosticar.txt
+grep -n -E "TABLE ACCESS BY INDEX ROWID BATCHED|NESTED LOOPS|Plan hash" docs/bitacora/lab7/evidencia/casos/*C08_solucionar.txt
+grep -n -E "^OK|FALLO" docs/bitacora/lab7/evidencia/casos/*C08_validar.txt
+grep -n -E "NUM_DISTINCT|SYS_STU|retener|columna virtual" docs/bitacora/lab7/evidencia/casos/*C08_observar.txt
+grep -n -E "CLIENTES_REALES|MAX_COMUNIDADES|ESTIMACION_INDEPENDIENTE|^ +100000|^ +56|Lectura" docs/bitacora/lab7/evidencia/casos/*C08_entender.txt
+awk '{print} NR==63{print ""; while((getline l < "/tmp/q8.txt")>0) print l; print ""} NR==64{print ""; while((getline l < "/tmp/q9.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+awk '{print} index($0,"1. Estimación y filas reales")==1{print ""; while((getline l < "/tmp/q10.txt")>0) print l; print ""} index($0,"2. ¿Por qué el optimizador multiplicaba")==1{print ""; while((getline l < "/tmp/q11.txt")>0) print l}' docs/bitacora/lab7-respuestas.md > /tmp/resp.new && cp /tmp/resp.new docs/bitacora/lab7-respuestas.md
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte D, casos C07 y C08 (preguntas 8 a 11)
+- **Propósito (para qué lo necesitaba):** Utilicé Claude para entender los resultados de los casos C07 y C08 de la Parte D y comprobar que mis respuestas explicaban correctamente los problemas detectados y las mejoras aplicadas.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La ayuda me permitió entender por qué en C07 Oracle convertía `CODIGO_POSTAL` con `TO_NUMBER` y cómo eso impedía utilizar el índice. También comprendí la diferencia entre el plan estimado con `EXPLAIN PLAN` y el plan real consultado con `DISPLAY_CURSOR`. En C08 aprendí a interpretar las diferencias entre `E-Rows` y `A-Rows`, por qué Oracle calculaba mal las filas al tratar ciudad y comunidad como columnas independientes y cómo las estadísticas extendidas del grupo de columnas mejoraban esa estimación. Además, revisé mis respuestas Q8 a Q11 y corregí explicaciones y citas para que coincidieran con los resultados de los archivos de evidencia.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261220T114310Z_C07_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114312Z_C07_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T114401Z_C07_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114426Z_C07_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114427Z_C07_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114429Z_C07_observar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114714Z_C08_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114716Z_C08_entender.txt, docs/bitacora/lab7/evidencia/casos/20261220T114808Z_C08_diagnosticar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114838Z_C08_solucionar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114839Z_C08_validar.txt, docs/bitacora/lab7/evidencia/casos/20261220T114841Z_C08_observar.txt

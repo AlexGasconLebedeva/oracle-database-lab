@@ -10,9 +10,22 @@ CÓMO SE RELLENA
 -->
 
 ## Parte B · C01 · Más sesiones no es más rendimiento
-1. ¿Cuántas llamadas por segundo y qué p95 tuviste con 1, 2 y 8 sesiones? ¿Qué número de sesiones recomiendas y por qué?
-2. ¿Qué evento domina con 8 sesiones y qué significa en Oracle Free?
-3. Comprueba la ley de Little (N = X · R) con tus tres medidas.
+
+Q1. Rendimiento con 1, 2 y 8 sesiones
+Con 1 sesión se obtuvieron 6,6 llamadas por segundo y un p95 de 161,1 ms. Con 2 sesiones se alcanzaron 11,6 llamadas por segundo y un p95 de 236 ms. Con 8 sesiones se consiguieron 11,8 llamadas por segundo, pero el p95 aumentó hasta 1.112,4 ms.
+Recomendaría trabajar con 2 sesiones, porque se consigue un rendimiento bastante parecido al de 8 sesiones, pero con un tiempo de respuesta mucho menor. Al aumentar a 8 sesiones, las llamadas por segundo apenas mejoran, mientras que las peticiones tardan mucho más. Esto indica que añadir más sesiones no aporta una mejora significativa y provoca más esperas. Obtuve las cifras de rendimiento de los archivos C01_entender.txt, C01_observar.txt y C01_validar.txt, donde aparecen las llamadas por segundo y los percentiles p95 para las tres cantidades de sesiones.
+
+Q2. Identifiqué el evento de espera dominante consultando el archivo C01_diagnosticar.txt, donde aparece resmgr:cpu quantum con 237 muestras, que representan el 74,1 % del total. Evento de espera dominante con 8 sesiones
+El evento que domina es `resmgr:cpu quantum`, con 237 muestras y un 74,1 %. En Oracle Free significa que las sesiones están esperando a que el gestor de recursos les conceda su turno para utilizar la CPU. Esto indica que existe competencia por el tiempo de CPU cuando trabajan varias sesiones a la vez.
+
+Q3. Comprobación de la ley de Little
+Para comprobar la ley de Little utilizo la fórmula N = X × R, donde X representa las llamadas por segundo y R el tiempo medio de respuesta expresado en segundos. Para hacer los cálculos utilizo los valores de `MS_MEDIO`, no los del p95. Para comprobar la ley de Little utilicé los valores de llamadas por segundo y tiempo medio (MS_MEDIO) de las tres tandas, recogidos en C01_observar.txt.
+
+* Con 1 sesión: 6,6 × 0,1477 = 0,975, aproximadamente 1.
+* Con 2 sesiones: 11,6 × 0,1697 = 1,969, aproximadamente 2.
+* Con 8 sesiones: 11,8 × 0,6628 = 7,821, aproximadamente 7,8.
+
+Los resultados coinciden aproximadamente con la concurrencia de cada tanda. Por tanto, las mediciones de llamadas por segundo y tiempo medio de respuesta son coherentes con la concurrencia observada.
 
 ## Parte C · C03 · Literales y análisis completos
 1. Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus cifras).
